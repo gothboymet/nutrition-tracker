@@ -364,7 +364,7 @@ export default function ProfilePage() {
                 calcOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
               }`}
             >
-              <div className="overflow-hidden">
+              <div className="overflow-hidden" inert={!calcOpen}>
                 <div className="mt-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-neutral-900/50 p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
