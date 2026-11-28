@@ -25,8 +25,8 @@ const NAV: { href: string; label: TKey; icon: typeof Apple }[] = [
   { href: "/profile", label: "nav.profile", icon: User },
 ];
 
-// Desktop: links in the top bar. Narrow screens: a second row of tabs with
-// icons under the title, so long words (e.g. "Тренування") always fit.
+// Desktop: links in the top bar. Phones: a bottom tab bar with icons, so long
+// words (e.g. "Тренування", "Kohlenhydrate") never squeeze the layout.
 export default function Header() {
   const pathname = usePathname();
   const { t } = useI18n();
@@ -67,8 +67,8 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-zinc-200 dark:border-zinc-800 bg-background/95 backdrop-blur">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 h-12 sm:h-16 flex items-center justify-between gap-4">
+      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-background">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
           <Link href="/day" className="text-sm font-semibold tracking-tight whitespace-nowrap">
             Nutrition Tracker
           </Link>
@@ -98,8 +98,12 @@ export default function Header() {
             </button>
           </div>
         </div>
+      </header>
 
-      <nav className="sm:hidden">
+      <nav
+        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur border-t border-zinc-200 dark:border-zinc-800"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
         <div className="grid grid-cols-5">
           {NAV.map((item) => {
             const Icon = item.icon;
@@ -108,13 +112,11 @@ export default function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 pt-1 pb-1.5 min-w-0 border-b-2 transition ${
-                  active
-                    ? "text-foreground border-foreground"
-                    : "text-zinc-400 dark:text-zinc-500 border-transparent"
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 min-w-0 transition ${
+                  active ? "text-foreground" : "text-zinc-400 dark:text-zinc-500"
                 }`}
               >
-                <Icon size={18} strokeWidth={active ? 2 : 1.5} />
+                <Icon size={20} strokeWidth={active ? 2 : 1.5} />
                 <span className="w-full px-0.5 text-center text-[10px] leading-tight truncate">
                   {t(item.label)}
                 </span>
@@ -123,7 +125,6 @@ export default function Header() {
           })}
         </div>
       </nav>
-      </header>
     </>
   );
 }

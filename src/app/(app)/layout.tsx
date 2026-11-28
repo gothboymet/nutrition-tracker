@@ -8,7 +8,8 @@ export default function AppLayout({
   return (
     <>
       <Header />
-      {children}
+      {/* Room for the bottom tab bar on phones. */}
+      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
     </>
   );
 }
