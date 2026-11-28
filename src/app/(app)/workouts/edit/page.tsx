@@ -348,7 +348,7 @@ export default function EditProgramPage() {
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur border-t border-zinc-200 dark:border-zinc-800">
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur border-t border-zinc-200 dark:border-zinc-800">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <button
               onClick={save}
