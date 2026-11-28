@@ -45,7 +45,7 @@ export default function Header() {
         Nutrition Tracker
         </Link>
 
-        <nav className="flex items-center gap-3 sm:gap-6 w-full sm:w-auto">
+        <nav className="flex items-center gap-2 min-[400px]:gap-3 sm:gap-6 w-full sm:w-auto">
           <Link href="/day" className={linkClass("/day")}>
             Today
           </Link>
