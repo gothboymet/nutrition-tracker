@@ -54,7 +54,10 @@ export type Program = {
   history: Record<string, ExerciseLog[]>;
 };
 
-const HISTORY_SESSIONS = 60;
+// About a year of training at 3 workouts a week.
+const HISTORY_SESSIONS = 160;
+// Supabase returns at most 1000 rows per request; ~25 sets per workout.
+const SESSIONS_PER_REQUEST = 30;
 
 export async function loadProgram(userId: string): Promise<Program> {
   const [{ data: days, error: daysError }, { data: exercises, error: exError }] =
@@ -89,17 +92,26 @@ export async function loadProgram(userId: string): Promise<Program> {
   const sessionList: WorkoutSession[] = sessions || [];
 
   if (sessionList.length) {
-    const { data: sets, error: setsError } = await supabase
-      .from("workout_sets")
-      .select("session_id, exercise_id, set_index, reps, weight")
-      .in("session_id", sessionList.map((s) => s.id))
-      .order("set_index", { ascending: true });
-
-    if (setsError) throw setsError;
+    const chunks: string[][] = [];
+    for (let i = 0; i < sessionList.length; i += SESSIONS_PER_REQUEST) {
+      chunks.push(sessionList.slice(i, i + SESSIONS_PER_REQUEST).map((s) => s.id));
+    }
+    const results = await Promise.all(
+      chunks.map((ids) =>
+        supabase
+          .from("workout_sets")
+          .select("session_id, exercise_id, set_index, reps, weight")
+          .in("session_id", ids)
+          .order("set_index", { ascending: true })
+      )
+    );
+    const failed = results.find((r) => r.error);
+    if (failed) throw failed.error;
+    const sets = results.flatMap((r) => r.data || []);
 
     // Sessions are newest first, so history comes out newest first too.
     const bySession: Record<string, WorkoutSet[]> = {};
-    (sets || []).forEach((s) => (bySession[s.session_id] ||= []).push(s));
+    sets.forEach((s) => (bySession[s.session_id] ||= []).push(s));
 
     sessionList.forEach((session) => {
       const perExercise: Record<string, WorkoutSet[]> = {};

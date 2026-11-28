@@ -303,6 +303,15 @@ export default function WorkoutsPage() {
               </button>
             ))}
           </div>
+          <div className="flex-none flex">
+          <Link
+            href="/workouts/history"
+            aria-label="Workout history"
+            title="Workout history"
+            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+          >
+            <History size={16} strokeWidth={1.5} />
+          </Link>
           <Link
             href="/workouts/edit"
             aria-label="Edit program"
@@ -311,6 +320,7 @@ export default function WorkoutsPage() {
           >
             <Pencil size={16} strokeWidth={1.5} />
           </Link>
+          </div>
         </div>
 
         {message && (
@@ -449,8 +459,8 @@ export default function WorkoutsPage() {
                 </div>
 
                 {openHistory === exercise.id && history && (
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-1 border-t border-zinc-200 dark:border-zinc-800 pt-2">
-                    {history.slice(0, 8).map((h, i) => (
+                  <div className="max-h-60 overflow-y-auto text-xs text-zinc-500 dark:text-zinc-400 space-y-1 border-t border-zinc-200 dark:border-zinc-800 pt-2">
+                    {history.map((h, i) => (
                       <div key={i} className="flex justify-between gap-3">
                         <span>{formatShortDate(h.date)}</span>
                         <span className="tabular-nums">
