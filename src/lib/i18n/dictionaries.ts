@@ -147,7 +147,7 @@ const en = {
   "profile.positive": "Values must be greater than 0.",
   "profile.err.save": "Could not save profile. Check your connection and try again.",
   "profile.err.days": "Profile saved, but today's targets were not updated. Try saving again.",
-  "profile.export": "Export data (JSON)",
+  "profile.export": "Download backup",
 
   // Workouts
   "workouts.title": "Workouts",
@@ -372,7 +372,7 @@ const de: Dict = {
   "profile.positive": "Werte müssen größer als 0 sein.",
   "profile.err.save": "Profil konnte nicht gespeichert werden. Prüfe deine Verbindung und versuch es erneut.",
   "profile.err.days": "Profil gespeichert, aber die heutigen Ziele wurden nicht aktualisiert. Speichere noch einmal.",
-  "profile.export": "Daten exportieren (JSON)",
+  "profile.export": "Sicherung herunterladen",
 
   "workouts.title": "Training",
   "workouts.next": "als Nächstes",
@@ -590,7 +590,7 @@ const uk: Dict = {
   "profile.positive": "Значення мають бути більші за 0.",
   "profile.err.save": "Не вдалося зберегти профіль. Перевірте з'єднання і спробуйте ще раз.",
   "profile.err.days": "Профіль збережено, але цілі на сьогодні не оновилися. Збережіть ще раз.",
-  "profile.export": "Експорт даних (JSON)",
+  "profile.export": "Завантажити резервну копію",
 
   "workouts.title": "Тренування",
   "workouts.next": "наступне",
@@ -808,7 +808,7 @@ const ru: Dict = {
   "profile.positive": "Значения должны быть больше 0.",
   "profile.err.save": "Не удалось сохранить профиль. Проверьте соединение и попробуйте ещё раз.",
   "profile.err.days": "Профиль сохранён, но цели на сегодня не обновились. Сохраните ещё раз.",
-  "profile.export": "Экспорт данных (JSON)",
+  "profile.export": "Скачать резервную копию",
 
   "workouts.title": "Тренировки",
   "workouts.next": "следующая",
