@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, LogOut } from "lucide-react";
 
 export default function Header() {
   const pathname = usePathname();
@@ -33,7 +33,7 @@ export default function Header() {
 
   const linkClass = (path: string) =>
     `text-sm transition ${
-    pathname === path
+    pathname === path || pathname.startsWith(path + "/")
       ? "text-foreground font-medium"
       : "text-zinc-500 dark:text-zinc-400 hover:text-foreground"
     }`;
@@ -41,11 +41,11 @@ export default function Header() {
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800 bg-background">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link href="/day" className="text-sm font-semibold tracking-tight">
+        <Link href="/day" className="hidden sm:inline text-sm font-semibold tracking-tight">
         Nutrition Tracker
         </Link>
 
-        <nav className="flex items-center gap-4 sm:gap-6">
+        <nav className="flex items-center gap-3.5 sm:gap-6 w-full sm:w-auto">
           <Link href="/day" className={linkClass("/day")}>
             Today
           </Link>
@@ -56,6 +56,12 @@ export default function Header() {
             Products
           </Link>
           <Link
+            href="/workouts"
+            className={linkClass("/workouts")}
+          >
+            Workouts
+          </Link>
+          <Link
             href="/profile"
             className={linkClass("/profile")}
           >
@@ -63,7 +69,8 @@ export default function Header() {
           </Link>
           <button
             onClick={toggleTheme}
-            className="p-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+            aria-label="Toggle theme"
+            className="ml-auto sm:ml-0 p-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             {theme === "dark" ? (
               <Sun size={16} />
@@ -79,9 +86,11 @@ export default function Header() {
               await supabase.auth.signOut();
               location.href = "/login";
             }}
-            className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-foreground transition"
+            aria-label="Log out"
+            title="Log out"
+            className="p-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
-            Logout
+            <LogOut size={16} />
           </button>
         </nav>
       </div>
