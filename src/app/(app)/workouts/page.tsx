@@ -100,8 +100,21 @@ export default function WorkoutsPage() {
   // Typed text while the weight field is being edited.
   const [weightText, setWeightText] = useState<Record<string, string>>({});
 
+  const typedWeight = (exerciseId: string) => {
+    const text = weightText[exerciseId];
+    if (text === undefined) return undefined;
+    const value = Number(text.replace(",", "."));
+    return Number.isFinite(value) ? value : undefined;
+  };
+
   const changeWeight = (exercise: WorkoutExercise, direction: 1 | -1) => {
-    const current = weights[exercise.id] ?? exercise.weight;
+    const current =
+      typedWeight(exercise.id) ?? weights[exercise.id] ?? exercise.weight;
+    setWeightText((prev) => {
+      const next = { ...prev };
+      delete next[exercise.id];
+      return next;
+    });
     setWeight(
       exercise,
       Math.round((current + direction * exercise.weight_step) * 100) / 100
@@ -149,7 +162,7 @@ export default function WorkoutsPage() {
           exercise_id: e.id,
           set_index: s.set_index,
           reps: Number(s.reps),
-          weight: weights[e.id] ?? e.weight,
+          weight: typedWeight(e.id) ?? weights[e.id] ?? e.weight,
         }))
     );
 
