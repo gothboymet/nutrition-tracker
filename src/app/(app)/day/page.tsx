@@ -133,11 +133,12 @@ const loadDay = async () => {
   let existingDay: Day | null = foundDay;
 
   if (!existingDay) {
-    const targets = calculateTargets(
-      Number(profile.weight),
-      Number(profile.calorie_target),
-      profile.mode
-    );
+    const targets = calculateTargets({
+      weight: Number(profile.weight),
+      height: profile.height ? Number(profile.height) : null,
+      calories: Number(profile.calorie_target),
+      mode: profile.mode,
+    });
 
     const { data: newDay, error: insertError } = await supabase
       .from("days")
@@ -777,13 +778,14 @@ useEffect(() => {
           <LinearBar
             label={t("nutrient.salt")}
             current={dayTotals.salt}
-            target={day.salt_max}
+            target={day.salt_min}
             color={
-              dayTotals.salt < day.salt_min
-                ? "bg-zinc-400"
-                : dayTotals.salt > day.salt_max
-                ? "bg-red-500"
-                : "bg-foreground"
+              // Aim: up to salt_min (5 g). A bit above is a warning, above salt_max is too much.
+              dayTotals.salt <= day.salt_min
+                ? "bg-foreground"
+                : dayTotals.salt <= day.salt_max
+                ? "bg-amber-500"
+                : "bg-red-500"
             }
           />
       </div>
