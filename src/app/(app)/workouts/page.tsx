@@ -14,6 +14,7 @@ import {
   nextDay,
   Program,
   readyToAddWeight,
+  usesWeight,
   WorkoutExercise,
 } from "@/lib/workouts";
 
@@ -130,7 +131,7 @@ export default function WorkoutsPage() {
           exercise_id: e.id,
           set_index: s.set_index,
           reps: Number(s.reps),
-          weight: e.uses_weight ? weights[e.id] ?? e.weight : 0,
+          weight: usesWeight(e) ? weights[e.id] ?? e.weight : 0,
         }))
     );
 
@@ -329,14 +330,14 @@ export default function WorkoutsPage() {
                       {formatTarget(exercise)}
                       {last &&
                         ` · last: ${last.reps.join(" · ")}${
-                          exercise.uses_weight && last.weight !== weight
+                          usesWeight(exercise) && last.weight !== weight
                             ? ` at ${formatWeight(exercise, last.weight)}`
                             : ""
                         }`}
                     </div>
                   </div>
 
-                  {exercise.uses_weight && (
+                  {usesWeight(exercise) && (
                     <div className="flex-none flex items-center gap-1">
                       <button
                         onClick={() => changeWeight(exercise, -1)}
@@ -407,7 +408,7 @@ export default function WorkoutsPage() {
                       <div key={i} className="flex justify-between gap-3">
                         <span>{formatShortDate(h.date)}</span>
                         <span className="tabular-nums">
-                          {exercise.uses_weight && `${formatWeight(exercise, h.weight)} · `}
+                          {usesWeight(exercise) && `${formatWeight(exercise, h.weight)} · `}
                           {h.reps.join(" · ")}
                         </span>
                       </div>
