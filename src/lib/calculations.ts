@@ -7,7 +7,8 @@
 // Carbs:   whatever calories are left. Food labels count fiber as 2 kcal/g,
 //          so fiber calories are subtracted too — otherwise the carb target
 //          can never be met while hitting the calorie target.
-// Salt:    aim for at most 5 g, warn above 6 g.
+// Salt:    5–7 g a day is fine (people who train lose salt with sweat);
+//          above 7 g is shown as too much.
 //
 // Reference weight: real weight, but for BMI above 25 the weight a BMI of 25
 // would give at this height, so protein isn't inflated by excess fat.
@@ -21,7 +22,7 @@ const FAT_SHARE: Record<Mode, number> = { cut: 0.25, maintain: 0.3, bulk: 0.25 }
 const FAT_MIN_PER_KG = 0.6;
 const FIBER_PER_1000_KCAL = 14;
 export const SALT_TARGET = 5;
-export const SALT_WARN = 6;
+export const SALT_WARN = 7;
 
 export const referenceWeight = (weight: number, height?: number | null) => {
   if (!height || height <= 0) return weight;

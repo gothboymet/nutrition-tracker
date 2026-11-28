@@ -778,14 +778,10 @@ useEffect(() => {
           <LinearBar
             label={t("nutrient.salt")}
             current={dayTotals.salt}
-            target={day.salt_min}
+            target={day.salt_max}
             color={
-              // Aim: up to salt_min (5 g). A bit above is a warning, above salt_max is too much.
-              dayTotals.salt <= day.salt_min
-                ? "bg-foreground"
-                : dayTotals.salt <= day.salt_max
-                ? "bg-amber-500"
-                : "bg-red-500"
+              // Up to salt_max (7 g) is fine; only more than that is flagged.
+              dayTotals.salt > day.salt_max ? "bg-red-500" : "bg-foreground"
             }
           />
       </div>
