@@ -114,7 +114,7 @@ export default function EditProgramPage() {
         sets_max: "3",
         reps_min: "8",
         reps_max: "12",
-        weight_step: "2.5",
+        weight_step: "0.5",
         isNew: true,
       },
     ]);
@@ -182,7 +182,7 @@ export default function EditProgramPage() {
                 sets_max: setsMax,
                 reps_min: repsMin && repsMax ? Math.min(repsMin, repsMax) : repsMin,
                 reps_max: repsMin && repsMax ? Math.max(repsMin, repsMax) : repsMax,
-                    weight_step: step > 0 ? step : 2.5,
+                    weight_step: step > 0 ? step : 0.5,
                 order_index: i,
               };
             })

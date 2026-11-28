@@ -97,12 +97,31 @@ export default function WorkoutsPage() {
 
   // The working weight is saved as soon as it's changed (after a short pause),
   // and stays until it's changed again.
+  // Typed text while the weight field is being edited.
+  const [weightText, setWeightText] = useState<Record<string, string>>({});
+
   const changeWeight = (exercise: WorkoutExercise, direction: 1 | -1) => {
     const current = weights[exercise.id] ?? exercise.weight;
-    const value = Math.max(
-      0,
+    setWeight(
+      exercise,
       Math.round((current + direction * exercise.weight_step) * 100) / 100
     );
+  };
+
+  const commitTypedWeight = (exercise: WorkoutExercise) => {
+    const text = weightText[exercise.id];
+    setWeightText((prev) => {
+      const next = { ...prev };
+      delete next[exercise.id];
+      return next;
+    });
+    if (text === undefined) return;
+    const value = Number(text.replace(",", "."));
+    if (Number.isFinite(value)) setWeight(exercise, Math.round(value * 100) / 100);
+  };
+
+  const setWeight = (exercise: WorkoutExercise, raw: number) => {
+    const value = Math.min(1000, Math.max(0, raw));
     setWeights((prev) => ({ ...prev, [exercise.id]: value }));
 
     clearTimeout(weightTimers.current[exercise.id]);
@@ -344,9 +363,26 @@ export default function WorkoutsPage() {
                       >
                         <Minus size={14} strokeWidth={1.75} />
                       </button>
-                      <span className="min-w-16 text-center text-sm font-medium tabular-nums">
-                        {formatWeight(weight)}
-                      </span>
+                      <label className="flex items-center gap-1 text-sm font-medium">
+                        <input
+                          inputMode="decimal"
+                          aria-label={`${exercise.name} weight`}
+                          value={weightText[exercise.id] ?? String(weight)}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) =>
+                            setWeightText((prev) => ({
+                              ...prev,
+                              [exercise.id]: e.target.value.replace(/[^\d.,]/g, "").slice(0, 6),
+                            }))
+                          }
+                          onBlur={() => commitTypedWeight(exercise)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                          }}
+                          className="w-14 h-8 text-center tabular-nums bg-background border border-zinc-300 dark:border-zinc-700 rounded-md text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20"
+                        />
+                        kg
+                      </label>
                       <button
                         onClick={() => changeWeight(exercise, 1)}
                         aria-label="More weight"
