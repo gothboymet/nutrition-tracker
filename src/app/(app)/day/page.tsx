@@ -66,6 +66,8 @@ export default function DayPage() {
   const [error, setError] = useState<string | null>(null);
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const loadSeq = useRef(0);
+  const copyingRef = useRef(false);
+  const [copying, setCopying] = useState(false);
   const [usage, setUsage] = useState<Usage>(EMPTY_USAGE);
   const [scanMealId, setScanMealId] = useState<string | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
@@ -459,8 +461,20 @@ useEffect(() => {
   // screen. They're dimmed and locked so nothing lands on the wrong day.
   const stale = day.date !== selectedDate;
 
+  // One copy at a time: a second tap while copying is ignored.
   const handleCopyYesterday = async () => {
-  if (stale) return;
+    if (stale || copyingRef.current) return;
+    copyingRef.current = true;
+    setCopying(true);
+    try {
+      await copyYesterday();
+    } finally {
+      copyingRef.current = false;
+      setCopying(false);
+    }
+  };
+
+  const copyYesterday = async () => {
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return;
 
@@ -674,8 +688,8 @@ useEffect(() => {
             Today
           </Button>
 
-          <Button onClick={handleCopyYesterday}>
-            Copy Yesterday
+          <Button onClick={handleCopyYesterday} disabled={copying}>
+            {copying ? "Copying..." : "Copy Yesterday"}
           </Button>
 
           <Button onClick={() => changeDate("next")} variant="ghost">

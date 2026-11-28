@@ -3,6 +3,7 @@ type Props = {
   onClick?: () => void;
   variant?: "primary" | "secondary" | "ghost";
   className?: string;
+  disabled?: boolean;
 };
 
 export default function Button({
@@ -10,9 +11,10 @@ export default function Button({
   onClick,
   variant = "secondary",
   className = "",
+  disabled = false,
 }: Props) {
   const base =
-    "px-3 py-1.5 text-sm rounded-lg transition-colors duration-150";
+    "px-3 py-1.5 text-sm rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-wait";
 
   const variants = {
     primary:
@@ -35,6 +37,7 @@ export default function Button({
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       className={`${base} ${variants[variant]} ${className}`}
     >
       {children}
