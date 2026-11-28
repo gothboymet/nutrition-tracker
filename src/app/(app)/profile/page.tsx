@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { calculateTargets } from "@/lib/calculations";
 import { localDateString } from "@/lib/date";
 import { useI18n } from "@/lib/i18n/client";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 type Mode = "cut" | "bulk";
 
@@ -192,10 +191,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
         <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 bg-white dark:bg-neutral-950 space-y-5">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-xl font-semibold tracking-tight">{t("profile.title")}</h1>
-            <LanguageSwitcher />
-          </div>
+          <h1 className="text-xl font-semibold tracking-tight">{t("profile.title")}</h1>
 
           <div className="space-y-1.5">
             <label className="text-xs text-zinc-500 dark:text-zinc-400">

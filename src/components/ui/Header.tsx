@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import LanguageMenu from "@/components/LanguageMenu";
 import { TKey } from "@/lib/i18n/dictionaries";
 
 const NAV: { href: string; label: TKey; icon: typeof Apple }[] = [
@@ -90,6 +91,7 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <LanguageMenu />
             <button onClick={toggleTheme} aria-label={t("nav.theme")} title={t("nav.theme")} className={iconButton}>
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
