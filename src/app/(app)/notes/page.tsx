@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Pin, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
-// Free-form notes (recipes, marinades, anything). A note is a title and text.
+// Free-form notes. A note is a title and text.
 // Edits save automatically a moment after you stop typing.
 
 type Note = {
@@ -224,7 +224,7 @@ export default function NotesPage() {
             ref={bodyRef}
             value={draft.body}
             onChange={(e) => change({ body: e.target.value })}
-            placeholder={"Write anything.\n\nКуриное филе — 1 кг\nСоевый соус — 50 мл\nЧеснок — 3 зубчика"}
+            placeholder="Note"
             className="w-full resize-none bg-transparent text-base sm:text-sm leading-relaxed placeholder:text-zinc-300 dark:placeholder:text-zinc-600 focus:outline-none"
           />
         </div>
@@ -264,7 +264,7 @@ export default function NotesPage() {
 
         {notes.length === 0 && (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Keep recipes, marinades or anything else here.
+            No notes yet.
           </p>
         )}
         {notes.length > 0 && shown.length === 0 && (
