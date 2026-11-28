@@ -14,7 +14,6 @@ import {
   nextDay,
   Program,
   readyToAddWeight,
-  usesWeight,
   WorkoutExercise,
 } from "@/lib/workouts";
 
@@ -131,7 +130,7 @@ export default function WorkoutsPage() {
           exercise_id: e.id,
           set_index: s.set_index,
           reps: Number(s.reps),
-          weight: usesWeight(e) ? weights[e.id] ?? e.weight : 0,
+          weight: weights[e.id] ?? e.weight,
         }))
     );
 
@@ -330,14 +329,13 @@ export default function WorkoutsPage() {
                       {formatTarget(exercise)}
                       {last &&
                         ` · last: ${last.reps.join(" · ")}${
-                          usesWeight(exercise) && last.weight !== weight
-                            ? ` at ${formatWeight(exercise, last.weight)}`
+                          last.weight !== weight
+                            ? ` at ${formatWeight(last.weight)}`
                             : ""
                         }`}
                     </div>
                   </div>
 
-                  {usesWeight(exercise) && (
                     <div className="flex-none flex items-center gap-1">
                       <button
                         onClick={() => changeWeight(exercise, -1)}
@@ -347,7 +345,7 @@ export default function WorkoutsPage() {
                         <Minus size={14} strokeWidth={1.75} />
                       </button>
                       <span className="min-w-16 text-center text-sm font-medium tabular-nums">
-                        {formatWeight(exercise, weight)}
+                        {formatWeight(weight)}
                       </span>
                       <button
                         onClick={() => changeWeight(exercise, 1)}
@@ -357,7 +355,6 @@ export default function WorkoutsPage() {
                         <Plus size={14} strokeWidth={1.75} />
                       </button>
                     </div>
-                  )}
                 </div>
 
                 {addWeight && (
@@ -408,7 +405,7 @@ export default function WorkoutsPage() {
                       <div key={i} className="flex justify-between gap-3">
                         <span>{formatShortDate(h.date)}</span>
                         <span className="tabular-nums">
-                          {usesWeight(exercise) && `${formatWeight(exercise, h.weight)} · `}
+                          {`${formatWeight(h.weight)} · `}
                           {h.reps.join(" · ")}
                         </span>
                       </div>

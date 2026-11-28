@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { loadProgram, WEIGHT_MODES, WeightMode } from "@/lib/workouts";
+import { loadProgram } from "@/lib/workouts";
 
 // Editing works on a local copy; nothing is written until "Save program".
 // Removed days/exercises are archived, not deleted, so history is kept.
@@ -20,7 +20,6 @@ type ExerciseForm = {
   sets_max: string;
   reps_min: string;
   reps_max: string;
-  weight_mode: WeightMode;
   weight_step: string;
   isNew?: boolean;
 };
@@ -67,7 +66,6 @@ export default function EditProgramPage() {
             sets_max: String(e.sets_max),
             reps_min: e.reps_min ? String(e.reps_min) : "",
             reps_max: e.reps_max ? String(e.reps_max) : "",
-            weight_mode: e.weight_mode,
             weight_step: String(e.weight_step),
           }))
         );
@@ -116,7 +114,6 @@ export default function EditProgramPage() {
         sets_max: "3",
         reps_min: "8",
         reps_max: "12",
-        weight_mode: "load",
         weight_step: "2.5",
         isNew: true,
       },
@@ -185,8 +182,7 @@ export default function EditProgramPage() {
                 sets_max: setsMax,
                 reps_min: repsMin && repsMax ? Math.min(repsMin, repsMax) : repsMin,
                 reps_max: repsMin && repsMax ? Math.max(repsMin, repsMax) : repsMax,
-                weight_mode: e.weight_mode,
-                weight_step: step > 0 ? step : 2.5,
+                    weight_step: step > 0 ? step : 2.5,
                 order_index: i,
               };
             })
@@ -315,23 +311,8 @@ export default function EditProgramPage() {
                       max={ex.reps_max}
                       onChange={(min, max) => updateExercise(ex.id, { reps_min: min, reps_max: max })}
                     />
-                    <select
-                      value={ex.weight_mode}
-                      onChange={(e) =>
-                        updateExercise(ex.id, { weight_mode: e.target.value as WeightMode })
-                      }
-                      aria-label="Weight type"
-                      className={`${inputClass} py-1.5`}
-                    >
-                      {WEIGHT_MODES.map((m) => (
-                        <option key={m.value} value={m.value}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
-                    {ex.weight_mode !== "none" && (
                       <label className="flex items-center gap-1.5">
-                        Step
+                        Weight step
                         <input
                           inputMode="decimal"
                           value={ex.weight_step}
@@ -340,7 +321,6 @@ export default function EditProgramPage() {
                         />
                         kg
                       </label>
-                    )}
                   </div>
                 </div>
               ))}

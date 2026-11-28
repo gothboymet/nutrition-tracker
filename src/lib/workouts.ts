@@ -11,22 +11,6 @@ export type WorkoutDay = {
   order_index: number;
 };
 
-/**
- * How the weight of an exercise is counted. Chosen by the user per exercise:
- * - "load":  weight of the dumbbells/bar, shown as "22.5 kg"
- * - "added": extra weight on top of bodyweight (pull-ups, dips), shown as "+5 kg"
- * - "none":  bodyweight only, reps are logged without a weight
- */
-export type WeightMode = "load" | "added" | "none";
-
-export const WEIGHT_MODES: { value: WeightMode; label: string }[] = [
-  { value: "load", label: "Weight (dumbbells, bar)" },
-  { value: "added", label: "Added to bodyweight (+kg)" },
-  { value: "none", label: "No weight" },
-];
-
-export const usesWeight = (e: { weight_mode: WeightMode }) => e.weight_mode !== "none";
-
 export type WorkoutExercise = {
   id: string;
   day_id: string;
@@ -35,7 +19,6 @@ export type WorkoutExercise = {
   sets_max: number;
   reps_min: number | null;
   reps_max: number | null;
-  weight_mode: WeightMode;
   weight: number;
   weight_step: number;
   order_index: number;
@@ -161,7 +144,7 @@ export function readyToAddWeight(
   history: ExerciseLog[] | undefined
 ): boolean {
   const last = history?.[0];
-  if (!last || !usesWeight(exercise) || !exercise.reps_max) return false;
+  if (!last || !exercise.reps_max) return false;
   return (
     last.weight === exercise.weight &&
     last.reps.length >= exercise.sets_min &&
@@ -169,10 +152,8 @@ export function readyToAddWeight(
   );
 }
 
-export const formatWeight = (exercise: WorkoutExercise, weight: number) => {
-  const value = Number.isInteger(weight) ? String(weight) : weight.toFixed(1);
-  return exercise.weight_mode === "added" ? `+${value} kg` : `${value} kg`;
-};
+export const formatWeight = (weight: number) =>
+  `${Number.isInteger(weight) ? weight : weight.toFixed(1)} kg`;
 
 export const formatTarget = (exercise: WorkoutExercise) => {
   const sets =
