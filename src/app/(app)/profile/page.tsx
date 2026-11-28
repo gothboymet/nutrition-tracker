@@ -316,7 +316,7 @@ export default function ProfilePage() {
 
           <div className="space-y-1.5">
             <label className={labelClass}>{t("profile.mode")}</label>
-            <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden">
+            <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
               {MODES.map((m) => (
                 <button
                   key={m}
@@ -369,7 +369,7 @@ export default function ProfilePage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <label className={labelClass}>{t("profile.calc.sex")}</label>
-                      <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden">
+                      <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
                         {(["male", "female"] as const).map((s) => (
                           <button
                             key={s}
