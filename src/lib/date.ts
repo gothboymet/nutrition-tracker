@@ -26,10 +26,12 @@ export function formatDateLabel(
   locale = "en-GB"
 ): string {
   const [y, m, d] = dateString.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
+  const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "UTC",
   });
+  // Russian/Ukrainian weekdays come in lower case ("среда, 18 ноября").
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }

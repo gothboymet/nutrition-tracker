@@ -22,6 +22,9 @@
 }
 
 body {
+  /* Long words (German, Ukrainian, Russian) wrap instead of overflowing. */
+  overflow-wrap: break-word;
+  hyphens: auto;
   background: var(--background);
   color: var(--foreground);
   transition: background 0.2s ease, color 0.2s ease;

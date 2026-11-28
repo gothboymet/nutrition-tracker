@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Pin, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useI18n } from "@/lib/i18n/client";
 
 // Free-form notes. A note is a title and text.
 // Edits save automatically a moment after you stop typing.
@@ -30,6 +31,7 @@ const formatDate = (iso: string) => {
 
 export default function NotesPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [userId, setUserId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,14 +155,14 @@ export default function NotesPage() {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this note? This can't be undone.")) return;
+    if (!confirm(t("notes.deleteConfirm"))) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
     if (id !== "new") {
       const { error } = await supabase.from("notes").delete().eq("id", id);
       if (error) {
         console.error(error);
-        alert("Could not delete the note.");
+        alert(t("notes.err.delete"));
         return;
       }
       setNotes((prev) => prev.filter((n) => n.id !== id));
@@ -169,7 +171,7 @@ export default function NotesPage() {
   };
 
   if (loading) {
-    return <div className="max-w-3xl mx-auto px-4 py-6 text-sm text-zinc-500">Loading...</div>;
+    return <div className="max-w-3xl mx-auto px-4 py-6 text-sm text-zinc-500">{t("common.loading")}</div>;
   }
 
   if (openId) {
@@ -182,19 +184,19 @@ export default function NotesPage() {
               onClick={close}
               className="inline-flex items-center gap-1 -ml-1.5 p-1.5 rounded-md text-sm text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
-              <ChevronLeft size={18} strokeWidth={1.5} /> Notes
+              <ChevronLeft size={18} strokeWidth={1.5} /> {t("notes.title")}
             </button>
             <div className="flex items-center gap-1">
               <span className="text-xs text-zinc-400 mr-2">
-                {status === "saving" && "Saving..."}
-                {status === "saved" && "Saved"}
-                {status === "error" && <span className="text-red-500">Not saved — check connection</span>}
+                {status === "saving" && t("common.saving")}
+                {status === "saved" && t("common.saved")}
+                {status === "error" && <span className="text-red-500">{t("notes.notSaved")}</span>}
               </span>
               {note && (
                 <button
                   onClick={() => togglePin(note)}
-                  aria-label={note.pinned ? "Unpin" : "Pin to top"}
-                  title={note.pinned ? "Unpin" : "Pin to top"}
+                  aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")}
+                  title={note.pinned ? t("notes.unpin") : t("notes.pin")}
                   className={`p-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 transition ${
                     note.pinned ? "text-amber-500" : "text-zinc-400 hover:text-foreground"
                   }`}
@@ -204,8 +206,8 @@ export default function NotesPage() {
               )}
               <button
                 onClick={() => remove(openId)}
-                aria-label="Delete note"
-                title="Delete note"
+                aria-label={t("notes.delete")}
+                title={t("notes.delete")}
                 className="p-1.5 rounded-md text-zinc-400 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
               >
                 <Trash2 size={16} strokeWidth={1.5} />
@@ -216,7 +218,7 @@ export default function NotesPage() {
           <input
             value={draft.title}
             onChange={(e) => change({ title: e.target.value })}
-            placeholder="Title"
+            placeholder={t("notes.titlePlaceholder")}
             autoFocus={openId === "new"}
             className="w-full bg-transparent text-xl font-semibold tracking-tight placeholder:text-zinc-300 dark:placeholder:text-zinc-600 focus:outline-none"
           />
@@ -224,7 +226,7 @@ export default function NotesPage() {
             ref={bodyRef}
             value={draft.body}
             onChange={(e) => change({ body: e.target.value })}
-            placeholder="Note"
+            placeholder={t("notes.bodyPlaceholder")}
             className="w-full resize-none bg-transparent text-base sm:text-sm leading-relaxed placeholder:text-zinc-300 dark:placeholder:text-zinc-600 focus:outline-none"
           />
         </div>
@@ -241,12 +243,12 @@ export default function NotesPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">Notes</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("notes.title")}</h1>
           <button
             onClick={() => open(null)}
             className="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg bg-foreground text-background hover:opacity-90 transition"
           >
-            <Plus size={15} strokeWidth={1.75} /> New note
+            <Plus size={15} strokeWidth={1.75} /> {t("notes.new")}
           </button>
         </div>
 
@@ -256,7 +258,7 @@ export default function NotesPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notes"
+              placeholder={t("notes.search")}
               className="flex-1 min-w-0 bg-transparent text-base sm:text-sm focus:outline-none"
             />
           </label>
@@ -264,11 +266,11 @@ export default function NotesPage() {
 
         {notes.length === 0 && (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No notes yet.
+            {t("notes.empty")}
           </p>
         )}
         {notes.length > 0 && shown.length === 0 && (
-          <p className="text-sm text-zinc-500">Nothing found.</p>
+          <p className="text-sm text-zinc-500">{t("notes.nothing")}</p>
         )}
 
         <div className="space-y-2">
@@ -285,7 +287,7 @@ export default function NotesPage() {
                     <Pin size={13} strokeWidth={1.75} className="flex-none text-amber-500" fill="currentColor" />
                   )}
                   <span className="text-sm font-semibold truncate">
-                    {note.title.trim() || "Untitled"}
+                    {note.title.trim() || t("notes.untitled")}
                   </span>
                   <span className="ml-auto flex-none text-xs text-zinc-400">
                     {formatDate(note.updated_at)}

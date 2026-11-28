@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatShortDate, formatWeight } from "@/lib/workouts";
+import { useI18n } from "@/lib/i18n/client";
 
 // Every finished workout, newest first, loaded 20 at a time.
 
@@ -20,6 +21,7 @@ type Entry = {
 
 export default function WorkoutHistoryPage() {
   const router = useRouter();
+  const { t, locale } = useI18n();
   const [userId, setUserId] = useState<string | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -89,20 +91,20 @@ export default function WorkoutHistoryPage() {
         return {
           id: session.id,
           date: session.date,
-          dayName: dayName[session.day_id] || "Workout",
+          dayName: dayName[session.day_id] || t("history.workout"),
           exercises: Object.entries(perExercise)
             .sort(
               ([a], [b]) =>
                 (exById[a]?.order_index ?? 0) - (exById[b]?.order_index ?? 0)
             )
-            .map(([id, v]) => ({ name: exById[id]?.name || "Exercise", ...v })),
+            .map(([id, v]) => ({ name: exById[id]?.name || t("history.exercise"), ...v })),
         };
       });
 
       setEntries((prev) => (offset === 0 ? newEntries : [...prev, ...newEntries]));
     } catch (err) {
       console.error(err);
-      setError("Could not load history. Check your connection.");
+      setError(t("history.err.load"));
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -124,11 +126,11 @@ export default function WorkoutHistoryPage() {
   }, []);
 
   const remove = async (entry: Entry) => {
-    if (!confirm(`Delete ${entry.dayName} from ${formatShortDate(entry.date)}? This can't be undone.`)) return;
+    if (!confirm(t("history.deleteConfirm", { day: entry.dayName, date: formatShortDate(entry.date) }))) return;
     const { error } = await supabase.from("workout_sessions").delete().eq("id", entry.id);
     if (error) {
       console.error(error);
-      setError("Could not delete the workout.");
+      setError(t("history.err.delete"));
       return;
     }
     setEntries((prev) => prev.filter((e) => e.id !== entry.id));
@@ -140,17 +142,17 @@ export default function WorkoutHistoryPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/workouts"
-            aria-label="Back to workouts"
+            aria-label={t("edit.back")}
             className="p-1.5 rounded-md text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             <ChevronLeft size={18} strokeWidth={1.5} />
           </Link>
-          <h1 className="text-xl font-semibold tracking-tight">History</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("history.title")}</h1>
         </div>
 
         {!loading && entries.length === 0 && !error && (
           <p className="text-sm text-zinc-500">
-            Finished workouts will appear here.
+            {t("history.empty")}
           </p>
         )}
 
@@ -169,8 +171,8 @@ export default function WorkoutHistoryPage() {
                 </div>
                 <button
                   onClick={() => remove(entry)}
-                  aria-label="Delete workout"
-                  title="Delete workout"
+                  aria-label={t("history.delete")}
+                  title={t("history.delete")}
                   className="p-1.5 rounded-md text-zinc-300 dark:text-zinc-600 hover:text-red-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                 >
                   <Trash2 size={15} strokeWidth={1.5} />
@@ -183,7 +185,7 @@ export default function WorkoutHistoryPage() {
                       {e.name}
                     </span>
                     <span className="flex-none tabular-nums text-zinc-500 dark:text-zinc-400">
-                      {formatWeight(e.weight)} · {e.reps.join(" · ")}
+                      {formatWeight(e.weight, t("unit.kg"), locale)} · {e.reps.join(" · ")}
                     </span>
                   </div>
                 ))}
@@ -194,14 +196,14 @@ export default function WorkoutHistoryPage() {
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        {loading && <p className="text-sm text-zinc-500">Loading...</p>}
+        {loading && <p className="text-sm text-zinc-500">{t("common.loading")}</p>}
 
         {!loading && hasMore && entries.length > 0 && userId && (
           <button
             onClick={() => loadPage(userId, loadedRef.current)}
             className="w-full py-2 rounded-lg text-sm border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
-            Show older
+            {t("history.showOlder")}
           </button>
         )}
       </div>

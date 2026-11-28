@@ -5,11 +5,14 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { calculateTargets } from "@/lib/calculations";
 import { localDateString } from "@/lib/date";
+import { useI18n } from "@/lib/i18n/client";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 type Mode = "cut" | "bulk";
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [weight, setWeight] = useState<string>("");
   const [calories, setCalories] = useState<string>("");
@@ -49,7 +52,7 @@ export default function ProfilePage() {
   const caloriesNum = Number(calories);
 
   if (weightNum <= 0 || caloriesNum <= 0) {
-    alert("Values must be greater than 0");
+    alert(t("profile.positive"));
     return;
   }
 
@@ -88,7 +91,7 @@ export default function ProfilePage() {
   if (profileError) {
     console.error(profileError);
     setSaving(false);
-    alert("Could not save profile. Check your connection and try again.");
+    alert(t("profile.err.save"));
     return;
   }
 
@@ -112,17 +115,17 @@ export default function ProfilePage() {
 
   if (daysError) {
     console.error(daysError);
-    alert("Profile saved, but today's targets were not updated. Try saving again.");
+    alert(t("profile.err.days"));
     return;
   }
 
-  alert("Saved");
+  alert(t("common.saved"));
 };
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        Loading...
+        {t("common.loading")}
       </div>
     );
   }
@@ -189,11 +192,14 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
         <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 bg-white dark:bg-neutral-950 space-y-5">
-          <h1 className="text-xl font-semibold tracking-tight">Profile</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-xl font-semibold tracking-tight">{t("profile.title")}</h1>
+            <LanguageSwitcher />
+          </div>
 
           <div className="space-y-1.5">
             <label className="text-xs text-zinc-500 dark:text-zinc-400">
-              Weight (kg)
+              {t("profile.weight")}
             </label>
             <input
               type="number"
@@ -205,7 +211,7 @@ export default function ProfilePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs text-zinc-500 dark:text-zinc-400">
-              Calorie Target
+              {t("profile.calorieTarget")}
             </label>
             <input
               type="number"
@@ -217,7 +223,7 @@ export default function ProfilePage() {
 
           <div className="space-y-1.5">
             <label className="text-xs text-zinc-500 dark:text-zinc-400">
-              Mode
+              {t("profile.mode")}
             </label>
 
             <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden">
@@ -226,13 +232,13 @@ export default function ProfilePage() {
                   key={m}
                   type="button"
                   onClick={() => setMode(m)}
-                  className={`flex-1 py-2 text-sm capitalize transition ${
+                  className={`flex-1 py-2 text-sm transition ${
                     mode === m
                       ? "bg-zinc-200 dark:bg-neutral-800 text-black dark:text-white"
                       : "bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-neutral-900"
                   }`}
                 >
-                  {m}
+                  {t(m === "cut" ? "profile.mode.cut" : "profile.mode.bulk")}
                 </button>
               ))}
             </div>
@@ -251,7 +257,7 @@ export default function ProfilePage() {
               transition disabled:opacity-50
               "
           >
-            {saving ? "Saving..." : "Save"}
+            {saving ? t("common.saving") : t("common.save")}
           </button>
           <button
             onClick={handleExport}
@@ -265,7 +271,7 @@ export default function ProfilePage() {
               transition
               "
           >
-            Export Data (JSON)
+            {t("profile.export")}
           </button>
         </div>
       </div>

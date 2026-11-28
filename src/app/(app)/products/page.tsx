@@ -5,7 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { ScanBarcode, Star, X } from "lucide-react";
 import BarcodeScanner from "@/components/BarcodeScanner";
-import { lookupBarcode, ProductDraft } from "@/lib/openfoodfacts";
+import { lookupBarcode, ProductDraft, Warning } from "@/lib/openfoodfacts";
+import { useI18n } from "@/lib/i18n/client";
+import { TKey } from "@/lib/i18n/dictionaries";
 
 type Product = {
   id: string;
@@ -33,12 +35,28 @@ const EMPTY_FORM: ProductDraft & { barcode: string } = {
 
 type ScanInfo =
   | { kind: "loading" }
-  | { kind: "found"; warnings: string[] }
+  | { kind: "found"; warnings: Warning[] }
   | { kind: "not-found" }
   | { kind: "error" };
 
 export default function ProductsPage() {
   const router = useRouter();
+  const { t } = useI18n();
+
+  const nutrientKey = (field: string) => `nutrient.${field}` as TKey;
+
+  const warningText = (w: Warning) => {
+    switch (w.code) {
+      case "missing":
+        return t("off.missing", { fields: w.fields.map((f) => t(nutrientKey(f))).join(", ") });
+      case "kcalMismatch":
+        return t("off.kcalMismatch", { listed: w.listed, expected: w.expected });
+      case "over100":
+        return t("off.over100");
+      case "noName":
+        return t("off.noName");
+    }
+  };
   const [products, setProducts] = useState<Product[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>(null);
@@ -66,7 +84,7 @@ export default function ProductsPage() {
 
     const existing = list.find((p) => p.barcode === code);
     if (existing) {
-      alert(`Already in your products: ${existing.name}`);
+      alert(t("products.exists", { name: existing.name }));
       startEdit(existing);
       return;
     }
@@ -106,7 +124,7 @@ export default function ProductsPage() {
 
     if (error) {
       console.error(error);
-      alert("Could not update favorite.");
+      alert(t("products.err.favorite"));
       loadProducts();
     }
   };
@@ -142,7 +160,7 @@ export default function ProductsPage() {
 
   if (error) {
     console.error(error);
-    alert("Could not save product. Check your connection and try again.");
+    alert(t("products.err.save"));
     return;
   }
 
@@ -196,7 +214,7 @@ export default function ProductsPage() {
 
     if (error) {
       console.error(error);
-      alert("Could not add product. Check your connection and try again.");
+      alert(t("products.err.add"));
       return;
     }
 
@@ -224,7 +242,7 @@ export default function ProductsPage() {
 
     if (error) {
       console.error(error);
-      alert("Could not archive product.");
+      alert(t("products.err.archive"));
       return;
     }
 
@@ -243,13 +261,13 @@ export default function ProductsPage() {
       )}
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
         <h1 className="text-xl font-semibold tracking-tight">
-          Products
+          {t("products.title")}
         </h1>
 
         <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 bg-white dark:bg-neutral-950 space-y-4">
           <div className="flex gap-2">
           <input
-            placeholder="Product name"
+            placeholder={t("products.name")}
             value={form.name}
             onChange={(e) =>
               setForm({ ...form, name: e.target.value })
@@ -258,8 +276,8 @@ export default function ProductsPage() {
           />
             <button
               onClick={() => setScanning(true)}
-              aria-label="Scan barcode"
-              title="Scan barcode"
+              aria-label={t("meal.scan")}
+              title={t("meal.scan")}
               className="flex-none px-3 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
               <ScanBarcode size={18} strokeWidth={1.5} />
@@ -269,10 +287,10 @@ export default function ProductsPage() {
           {form.barcode && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                <span>Barcode {form.barcode}</span>
+                <span>{t("products.barcode", { code: form.barcode })}</span>
                 <button
                   onClick={clearScan}
-                  aria-label="Remove barcode"
+                  aria-label={t("products.removeBarcode")}
                   className="hover:text-foreground transition"
                 >
                   <X size={12} strokeWidth={1.75} />
@@ -280,7 +298,7 @@ export default function ProductsPage() {
               </div>
 
               {scanInfo?.kind === "loading" && (
-                <p className="text-xs text-zinc-500">Looking up the product...</p>
+                <p className="text-xs text-zinc-500">{t("products.lookingUp")}</p>
               )}
 
               {scanInfo?.kind === "found" && (
@@ -291,27 +309,22 @@ export default function ProductsPage() {
                       : "text-zinc-600 bg-zinc-50 border-zinc-200 dark:text-zinc-300 dark:bg-zinc-900 dark:border-zinc-800"
                   }`}
                 >
-                  <p>
-                    Filled in from Open Food Facts. Compare with the package
-                    before saving.
-                  </p>
+                  <p>{t("products.offFilled")}</p>
                   {scanInfo.warnings.map((w) => (
-                    <p key={w} className="font-medium">{w}</p>
+                    <p key={w.code} className="font-medium">{warningText(w)}</p>
                   ))}
                 </div>
               )}
 
               {scanInfo?.kind === "not-found" && (
                 <p className="text-xs rounded-lg px-3 py-2 border text-zinc-600 bg-zinc-50 border-zinc-200 dark:text-zinc-300 dark:bg-zinc-900 dark:border-zinc-800">
-                  Not found in Open Food Facts. Fill in from the package. The
-                  barcode will be saved, so next time the scan finds it.
+                  {t("products.offNotFound")}
                 </p>
               )}
 
               {scanInfo?.kind === "error" && (
                 <p className="text-xs rounded-lg px-3 py-2 border text-red-600 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950 dark:border-red-900">
-                  Couldn&apos;t reach Open Food Facts. Fill in from the
-                  package, or try scanning again.
+                  {t("products.offError")}
                 </p>
               )}
             </div>
@@ -319,16 +332,16 @@ export default function ProductsPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {[
-              { key: "calories", label: "kcal" },
-              { key: "protein", label: "Protein" },
-              { key: "fat", label: "Fat" },
-              { key: "carbs", label: "Carbs" },
-              { key: "fiber", label: "Fiber" },
-              { key: "salt", label: "Salt" },
+              { key: "calories", label: t("unit.kcal") },
+              { key: "protein", label: t("nutrient.protein") },
+              { key: "fat", label: t("nutrient.fat") },
+              { key: "carbs", label: t("nutrient.carbs") },
+              { key: "fiber", label: t("nutrient.fiber") },
+              { key: "salt", label: t("nutrient.salt") },
             ].map((field) => (
               <div key={field.key} className="space-y-1">
                 <label className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {field.label} / 100g
+                  {t("products.perHundred", { label: field.label })}
                 </label>
                 <input
                   type="number"
@@ -357,7 +370,7 @@ export default function ProductsPage() {
               transition
             "
           >
-            Add Product
+            {t("products.add")}
           </button>
         </div>
 
@@ -379,12 +392,12 @@ export default function ProductsPage() {
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {[
-                      { key: "calories", label: "kcal" },
-                      { key: "protein", label: "Protein" },
-                      { key: "fat", label: "Fat" },
-                      { key: "carbs", label: "Carbs" },
-                      { key: "fiber", label: "Fiber" },
-                      { key: "salt", label: "Salt" },
+                      { key: "calories", label: t("unit.kcal") },
+                      { key: "protein", label: t("nutrient.protein") },
+                      { key: "fat", label: t("nutrient.fat") },
+                      { key: "carbs", label: t("nutrient.carbs") },
+                      { key: "fiber", label: t("nutrient.fiber") },
+                      { key: "salt", label: t("nutrient.salt") },
                     ].map((field) => (
                       <input
                         key={field.key}
@@ -411,7 +424,7 @@ export default function ProductsPage() {
                         transition font-medium
                       "
                     >
-                      Save
+                      {t("common.save")}
                     </button>
 
                     <button
@@ -422,7 +435,7 @@ export default function ProductsPage() {
                         transition
                       "
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </button>
                   </div>
                 </>
@@ -431,8 +444,8 @@ export default function ProductsPage() {
                   <div className="flex items-start gap-2 min-w-0">
                     <button
                       onClick={() => toggleFavorite(p)}
-                      aria-label={p.favorite ? "Remove from favorites" : "Add to favorites"}
-                      title={p.favorite ? "Remove from favorites" : "Add to favorites"}
+                      aria-label={p.favorite ? t("products.favRemove") : t("products.favAdd")}
+                      title={p.favorite ? t("products.favRemove") : t("products.favAdd")}
                       className={`flex-none mt-0.5 transition ${
                         p.favorite
                           ? "text-amber-500"
@@ -450,12 +463,10 @@ export default function ProductsPage() {
                       {p.name}
                     </div>
                     <div className="text-xs text-zinc-500 mt-1">
-                      {p.calories_per_100g} kcal · 
-                      P {p.protein_per_100g} · 
-                      F {p.fat_per_100g} · 
-                      C {p.carbs_per_100g} · 
-                      Fiber {p.fiber_per_100g} · 
-                      Salt {p.salt_per_100g}
+                      {p.calories_per_100g} {t("unit.kcal")} · {t("abbr.protein")}{" "}
+                      {p.protein_per_100g} · {t("abbr.fat")} {p.fat_per_100g} ·{" "}
+                      {t("abbr.carbs")} {p.carbs_per_100g} · {t("nutrient.fiber")}{" "}
+                      {p.fiber_per_100g} · {t("nutrient.salt")} {p.salt_per_100g}
                     </div>
                   </div>
                   </div>
@@ -465,18 +476,18 @@ export default function ProductsPage() {
                       onClick={() => startEdit(p)}
                       className="text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
                     >
-                      Edit
+                      {t("common.edit")}
                     </button>
 
                     <button
                       onClick={() => {
-                        const confirmed = confirm("Archive this product?");
+                        const confirmed = confirm(t("products.archiveConfirm"));
                         if (!confirmed) return;
                         archiveProduct(p.id);
                       }}
                       className="text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
                     >
-                      Archive
+                      {t("products.archive")}
                     </button>
                   </div>
                 </div>

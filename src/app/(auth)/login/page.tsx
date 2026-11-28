@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n/client";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
 
@@ -18,12 +21,12 @@ export default function LoginPage() {
 
   const handleSubmit = async () => {
     if (!email) {
-      setError("Enter your email.");
+      setError(t("auth.enterEmail"));
       return;
     }
 
     if (mode !== "reset" && !password) {
-      setError("Enter your password.");
+      setError(t("auth.enterPassword"));
       return;
     }
 
@@ -38,7 +41,7 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setError("Invalid email or password.");
+        setError(t("auth.invalid"));
         setLoading(false);
         return;
       }
@@ -53,12 +56,12 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setError(error.message);
+        setError(error.message || t("auth.genericError"));
       } else {
         setMessage(
           data.session
-            ? "Account created. You can now log in."
-            : "Account created. Check your email to confirm it, then log in."
+            ? t("auth.created")
+            : t("auth.createdConfirm")
         );
         setMode("login");
       }
@@ -70,9 +73,9 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setError(error.message);
+        setError(error.message || t("auth.genericError"));
       } else {
-        setMessage("Password reset email sent.");
+        setMessage(t("auth.resetSent"));
       }
     }
 
@@ -86,7 +89,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+    <div className="relative min-h-screen bg-background text-foreground flex items-center justify-center">
+      <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="max-w-sm w-full px-6 py-8 space-y-6">
 
         <h1 className="text-xl font-semibold tracking-tight text-center">
@@ -98,7 +102,7 @@ export default function LoginPage() {
           {/* Email */}
           <input
             type="email"
-            placeholder="Email"
+            placeholder={t("auth.email")}
             value={email}
             autoFocus
             onChange={(e) => setEmail(e.target.value)}
@@ -110,7 +114,7 @@ export default function LoginPage() {
           {mode !== "reset" && (
             <input
               type="password"
-              placeholder="Password"
+              placeholder={t("auth.password")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={handleEnter}
@@ -125,12 +129,12 @@ export default function LoginPage() {
             className="w-full bg-foreground text-background py-2 rounded-lg text-base sm:text-sm hover:opacity-90 transition disabled:opacity-50"
           >
             {loading
-              ? "Please wait..."
+              ? t("auth.wait")
               : mode === "login"
-              ? "Login"
+              ? t("auth.login")
               : mode === "register"
-              ? "Create Account"
-              : "Send Reset Link"}
+              ? t("auth.createAccount")
+              : t("auth.sendReset")}
           </button>
 
           {/* Error */}
@@ -148,7 +152,7 @@ export default function LoginPage() {
           )}
 
           {/* Secondary actions */}
-          <div className="text-xs text-zinc-500 dark:text-zinc-400 flex justify-between">
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap justify-between gap-x-4 gap-y-2">
 
             {mode !== "reset" && (
               <button
@@ -158,8 +162,8 @@ export default function LoginPage() {
                 className="hover:text-foreground transition"
               >
                 {mode === "login"
-                  ? "Create account"
-                  : "Already have an account?"}
+                  ? t("auth.createAccount")
+                  : t("auth.haveAccount")}
               </button>
             )}
 
@@ -168,7 +172,7 @@ export default function LoginPage() {
                 onClick={() => setMode("reset")}
                 className="hover:text-foreground transition"
               >
-                Forgot password?
+                {t("auth.forgot")}
               </button>
             )}
 
@@ -177,7 +181,7 @@ export default function LoginPage() {
                 onClick={() => setMode("login")}
                 className="hover:text-foreground transition"
               >
-                Back to login
+                {t("auth.backToLogin")}
               </button>
             )}
           </div>

@@ -164,15 +164,19 @@ export function readyToAddWeight(
   );
 }
 
-export const formatWeight = (weight: number) =>
-  `${Number.isInteger(weight) ? weight : weight.toFixed(1)} kg`;
+export const formatWeight = (weight: number, unit = "kg", locale?: string) =>
+  `${weight.toLocaleString(locale, { maximumFractionDigits: 2 })} ${unit}`;
 
-export const formatTarget = (exercise: WorkoutExercise) => {
+/** "3 × 8–12", or "2–3 sets" (setsLabel turns the count into words). */
+export const formatTarget = (
+  exercise: WorkoutExercise,
+  setsLabel: (sets: string) => string = (n) => `${n} sets`
+) => {
   const sets =
     exercise.sets_min === exercise.sets_max
       ? `${exercise.sets_min}`
       : `${exercise.sets_min}–${exercise.sets_max}`;
-  if (!exercise.reps_min && !exercise.reps_max) return `${sets} sets`;
+  if (!exercise.reps_min && !exercise.reps_max) return setsLabel(sets);
   const reps =
     exercise.reps_min && exercise.reps_max && exercise.reps_min !== exercise.reps_max
       ? `${exercise.reps_min}–${exercise.reps_max}`

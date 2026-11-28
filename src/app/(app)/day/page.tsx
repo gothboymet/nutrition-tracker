@@ -12,6 +12,7 @@ import MealSection from "@/components/day/MealSection";
 import Button from "@/components/ui/Button";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { EMPTY_USAGE, loadUsage, quickAddsFor, Usage } from "@/lib/usage";
+import { useI18n } from "@/lib/i18n/client";
 import { ChevronLeft, ChevronRight} from "lucide-react";
 
 type Meal = {
@@ -61,6 +62,7 @@ type MealItem = {
 
 export default function DayPage() {
   const router = useRouter();
+  const { t, locale } = useI18n();
   const [loading, setLoading] = useState(true);
   const [day, setDay] = useState<Day | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +110,7 @@ const loadDay = async () => {
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (profileError) return reportError("Could not load profile.", profileError);
+  if (profileError) return reportError(t("day.err.loadProfile"), profileError);
 
   if (!profile) {
     // New account: targets can't be calculated until the profile is filled in.
@@ -126,7 +128,7 @@ const loadDay = async () => {
       .maybeSingle();
 
   const { data: foundDay, error: dayError } = await findDay();
-  if (dayError) return reportError("Could not load this day.", dayError);
+  if (dayError) return reportError(t("day.err.loadDay"), dayError);
 
   let existingDay: Day | null = foundDay;
 
@@ -150,7 +152,7 @@ const loadDay = async () => {
     if (insertError) {
       // Another tab/request may have created the day at the same moment.
       const { data: retryDay } = await findDay();
-      if (!retryDay) return reportError("Could not create this day.", insertError);
+      if (!retryDay) return reportError(t("day.err.createDay"), insertError);
       existingDay = retryDay;
     } else {
       existingDay = newDay;
@@ -168,10 +170,10 @@ const loadDay = async () => {
 
   if (!mealsData || mealsData.length === 0) {
     const defaultMeals = [
-      { name: "Breakfast", order_index: 0 },
-      { name: "Lunch", order_index: 1 },
-      { name: "Dinner", order_index: 2 },
-      { name: "Snack", order_index: 3 },
+      { name: t("day.meal.breakfast"), order_index: 0 },
+      { name: t("day.meal.lunch"), order_index: 1 },
+      { name: t("day.meal.dinner"), order_index: 2 },
+      { name: t("day.meal.snack"), order_index: 3 },
     ];
 
     const { data: insertedMeals, error: mealsError } = await supabase
@@ -185,7 +187,7 @@ const loadDay = async () => {
       .select()
       .order("order_index", { ascending: true });
 
-    if (mealsError) reportError("Could not create default meals.", mealsError);
+    if (mealsError) reportError(t("day.err.createMeals"), mealsError);
     mealsData = insertedMeals;
   }
 
@@ -200,7 +202,7 @@ const loadDay = async () => {
     .select("*")
     .in("meal_id", (mealsData || []).map((m) => m.id));
 
-  if (itemsError) reportError("Could not load meal items.", itemsError);
+  if (itemsError) reportError(t("day.err.loadItems"), itemsError);
 
   // The user switched to another date while this one was loading.
   if (seq !== loadSeq.current) return;
@@ -248,7 +250,7 @@ useEffect(() => {
       .select("*")
       .in("meal_id", mealIds);
 
-    if (error) return reportError("Could not refresh meal items.", error);
+    if (error) return reportError(t("day.err.loadItems"), error);
 
     const itemsData = data || [];
 
@@ -284,7 +286,7 @@ useEffect(() => {
       salt_per_100g_snapshot: product.salt_per_100g,
     });
 
-    if (error) return reportError("Could not add product. Check your connection.", error);
+    if (error) return reportError(t("day.err.addProduct"), error);
 
     refreshItems();
 
@@ -313,7 +315,7 @@ useEffect(() => {
         .update({ grams })
         .eq("id", id);
 
-      if (error) reportError("Grams were not saved. Check your connection and try again.", error);
+      if (error) reportError(t("day.err.grams"), error);
     }, 500);
   };
 
@@ -321,7 +323,7 @@ useEffect(() => {
     clearTimeout(saveTimers.current[id]);
     delete saveTimers.current[id];
     const { error } = await supabase.from("meal_items").delete().eq("id", id);
-    if (error) return reportError("Could not delete item.", error);
+    if (error) return reportError(t("day.err.deleteItem"), error);
     refreshItems();
   };
 
@@ -448,10 +450,10 @@ useEffect(() => {
         {error ? (
           <div className="space-y-3">
             <p className="text-red-500">{error}</p>
-            <Button onClick={loadDay}>Retry</Button>
+            <Button onClick={loadDay}>{t("common.retry")}</Button>
           </div>
         ) : (
-          "Loading..."
+          t("common.loading")
         )}
       </div>
     );
@@ -491,7 +493,7 @@ useEffect(() => {
     .maybeSingle();
 
   if (!yesterday) {
-    alert("No data for the previous day.");
+    alert(t("day.noPreviousDay"));
     return;
   }
 
@@ -501,9 +503,9 @@ useEffect(() => {
     .eq("day_id", yesterday.id)
     .order("order_index", { ascending: true });
 
-  if (mealsError) return reportError("Could not read the previous day.", mealsError);
+  if (mealsError) return reportError(t("day.err.readPrevious"), mealsError);
   if (!yesterdayMeals || yesterdayMeals.length === 0) {
-    alert("No meals on the previous day.");
+    alert(t("day.noPreviousMeals"));
     return;
   }
 
@@ -512,11 +514,11 @@ useEffect(() => {
     .select("*")
     .in("meal_id", yesterdayMeals.map((m) => m.id));
 
-  if (itemsError) return reportError("Could not read the previous day.", itemsError);
+  if (itemsError) return reportError(t("day.err.readPrevious"), itemsError);
 
   if (items.length > 0) {
     const confirmReplace = confirm(
-      "This day already has products. Replace them with the previous day?"
+      t("day.replaceConfirm")
     );
     if (!confirmReplace) return;
   }
@@ -537,7 +539,7 @@ useEffect(() => {
     .select();
 
   if (insertMealsError || !insertedMeals) {
-    return reportError("Copy failed. Nothing was changed.", insertMealsError);
+    return reportError(t("day.err.copyFailed"), insertMealsError);
   }
 
   const newMealIdByOld: Record<string, string> = {};
@@ -572,7 +574,7 @@ useEffect(() => {
         .from("meals")
         .delete()
         .in("id", insertedMeals.map((m) => m.id));
-      return reportError("Copy failed. Nothing was changed.", insertItemsError);
+      return reportError(t("day.err.copyFailed"), insertItemsError);
     }
   }
 
@@ -582,7 +584,7 @@ useEffect(() => {
       .from("meals")
       .delete()
       .in("id", oldMealIds);
-    if (deleteError) reportError("Copied, but old meals could not be removed.", deleteError);
+    if (deleteError) reportError(t("day.err.copiedOldKept"), deleteError);
   }
 
   await loadDay();
@@ -595,7 +597,7 @@ useEffect(() => {
     .eq("day_id", day.id)
     .order("order_index", { ascending: true });
 
-  if (error) return reportError("Could not refresh meals.", error);
+  if (error) return reportError(t("day.err.refreshMeals"), error);
   setMeals(data || []);
 };
 
@@ -611,17 +613,17 @@ useEffect(() => {
     order_index: nextIndex,
   });
 
-  if (error) return reportError("Could not add meal.", error);
+  if (error) return reportError(t("day.err.addMeal"), error);
 
   setNewMealName("");
   refreshMeals();
 };
 
   const handleDeleteMeal = async (mealId: string) => {
-  if (!confirm("Delete this meal?")) return;
+  if (!confirm(t("day.deleteMealConfirm"))) return;
 
   const { error } = await supabase.from("meals").delete().eq("id", mealId);
-  if (error) return reportError("Could not delete meal.", error);
+  if (error) return reportError(t("day.err.deleteMeal"), error);
 
   refreshMeals();
   refreshItems(meals.filter((m) => m.id !== mealId).map((m) => m.id));
@@ -653,7 +655,7 @@ useEffect(() => {
   );
 
   const failed = results.find((r) => r.error);
-  if (failed) reportError("Could not save meal order.", failed.error);
+  if (failed) reportError(t("day.err.mealOrder"), failed.error);
 
   refreshMeals();
 };
@@ -663,7 +665,7 @@ useEffect(() => {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
       {error && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] flex items-start gap-3 text-sm text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2 shadow">
+        <div className="fixed bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] flex items-start gap-3 text-sm text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2 shadow">
           <span className="flex-1">{error}</span>
           <button onClick={() => setError(null)} className="opacity-70 hover:opacity-100">
             ✕
@@ -678,21 +680,21 @@ useEffect(() => {
       )}
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button onClick={() => changeDate("prev")} variant="ghost">
+          <Button onClick={() => changeDate("prev")} variant="ghost" ariaLabel={t("day.prevDay")}>
             <ChevronLeft size={18} strokeWidth={1.5} />
           </Button>
 
           <Button
             onClick={() => setSelectedDate(localDateString())}
           >
-            Today
+            {t("nav.today")}
           </Button>
 
           <Button onClick={handleCopyYesterday} disabled={copying}>
-            {copying ? "Copying..." : "Copy Yesterday"}
+            {copying ? t("day.copying") : t("day.copyYesterday")}
           </Button>
 
-          <Button onClick={() => changeDate("next")} variant="ghost">
+          <Button onClick={() => changeDate("next")} variant="ghost" ariaLabel={t("day.nextDay")}>
             <ChevronRight size={18} strokeWidth={1.5} />
           </Button>
         </div>
@@ -723,7 +725,7 @@ useEffect(() => {
             }}
             className="text-xl font-semibold tracking-tight cursor-pointer hover:opacity-70 transition"
           >
-            {formatDateLabel(selectedDate)}
+            {formatDateLabel(selectedDate, locale)}
           </h1>
         )}
         <div
@@ -743,26 +745,26 @@ useEffect(() => {
 
           <div className="flex justify-center gap-6">
             <MacroCircle
-              label="Protein"
+              label={t("nutrient.protein")}
               current={dayTotals.protein}
               target={day.protein_target}
             />
 
             <MacroCircle
-              label="Fat"
+              label={t("nutrient.fat")}
               current={dayTotals.fat}
               target={day.fat_target}
             />
 
             <MacroCircle
-              label="Carbs"
+              label={t("nutrient.carbs")}
               current={dayTotals.carbs}
               target={day.carb_target}
             />
           </div>
 
           <LinearBar
-            label="Fiber"
+            label={t("nutrient.fiber")}
             current={dayTotals.fiber}
             target={day.fiber_target}
             color={
@@ -773,7 +775,7 @@ useEffect(() => {
           />
 
           <LinearBar
-            label="Salt"
+            label={t("nutrient.salt")}
             current={dayTotals.salt}
             target={day.salt_max}
             color={
@@ -822,7 +824,7 @@ useEffect(() => {
           <div className="flex gap-2 items-center">
             <input
               type="text"
-              placeholder="Add new meal..."
+              placeholder={t("day.addMealPlaceholder")}
               value={newMealName}
               onChange={(e) => setNewMealName(e.target.value)}
               className="flex-1 text-base sm:text-sm bg-transparent border-b border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-foreground transition"
@@ -832,7 +834,7 @@ useEffect(() => {
               onClick={handleAddMeal}
               className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-foreground transition"
             >
-              Add
+              {t("common.add")}
             </button>
           </div>
         </div>

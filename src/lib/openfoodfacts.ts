@@ -12,8 +12,15 @@ export type ProductDraft = {
   salt: string;
 };
 
+/** A warning to show; the page translates it. */
+export type Warning =
+  | { code: "missing"; fields: ("calories" | "protein" | "fat" | "carbs" | "fiber" | "salt")[] }
+  | { code: "kcalMismatch"; listed: number; expected: number }
+  | { code: "over100" }
+  | { code: "noName" };
+
 export type LookupResult =
-  | { found: true; draft: ProductDraft; warnings: string[] }
+  | { found: true; draft: ProductDraft; warnings: Warning[] }
   | { found: false };
 
 const num = (value: unknown): number | null => {
@@ -64,28 +71,32 @@ export async function lookupBarcode(code: string): Promise<LookupResult> {
       ? `${baseName} ${brand}`.trim()
       : baseName;
 
-  const warnings: string[] = [];
+  const warnings: Warning[] = [];
 
-  const missing = [
-    kcal === null && "kcal",
-    protein === null && "protein",
-    fat === null && "fat",
-    carbs === null && "carbs",
-    fiber === null && "fiber",
-    salt === null && "salt",
-  ].filter(Boolean);
-  if (missing.length) {
-    warnings.push(`Missing: ${missing.join(", ")}. Fill in from the package.`);
-  }
+  const missing = (
+    [
+      ["calories", kcal],
+      ["protein", protein],
+      ["fat", fat],
+      ["carbs", carbs],
+      ["fiber", fiber],
+      ["salt", salt],
+    ] as const
+  )
+    .filter(([, v]) => v === null)
+    .map(([k]) => k);
+  if (missing.length) warnings.push({ code: "missing", fields: missing });
 
   if (kcal !== null && protein !== null && fat !== null && carbs !== null) {
     // EU labels: carbs exclude fiber; fiber counts 2 kcal/g.
     const expected = protein * 4 + carbs * 4 + fat * 9 + (fiber ?? 0) * 2;
     const diff = Math.abs(kcal - expected);
     if (diff > 20 && diff / Math.max(kcal, expected) > 0.12) {
-      warnings.push(
-        `Calories don't add up: ${Math.round(kcal)} kcal listed, but the macros give about ${Math.round(expected)} kcal. Check the package.`
-      );
+      warnings.push({
+        code: "kcalMismatch",
+        listed: Math.round(kcal),
+        expected: Math.round(expected),
+      });
     }
   }
 
@@ -93,10 +104,10 @@ export async function lookupBarcode(code: string): Promise<LookupResult> {
     [protein, fat, carbs, fiber, salt].some((v) => v !== null && v > 100) ||
     (protein ?? 0) + (fat ?? 0) + (carbs ?? 0) + (fiber ?? 0) > 105
   ) {
-    warnings.push("Some values are more than 100 g per 100 g. Check the package.");
+    warnings.push({ code: "over100" });
   }
 
-  if (!name) warnings.push("No product name. Add one.");
+  if (!name) warnings.push({ code: "noName" });
 
   return {
     found: true,

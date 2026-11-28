@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { ChevronUp, ChevronDown, Trash2, Plus, Star, ScanBarcode } from "lucide-react";
@@ -74,6 +74,8 @@ export default function MealSection({
   usualGrams,
   onScan,
 }: Props) {
+  const { t } = useI18n();
+  const g = t("unit.g");
   return (
     <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3 bg-background transition-colors">
       <div className="flex justify-between items-center">
@@ -83,12 +85,14 @@ export default function MealSection({
         <Button
           variant="ghost"
           onClick={() => handleMoveMeal(index, "up")}
+          ariaLabel={t("meal.moveUp")}
         >
           <ChevronUp size={16} strokeWidth={1.5} />
         </Button>
         <Button
           variant="ghost"
           onClick={() => handleMoveMeal(index, "down")}
+          ariaLabel={t("meal.moveDown")}
         >
           <ChevronDown size={16} strokeWidth={1.5} />
         </Button>
@@ -96,6 +100,7 @@ export default function MealSection({
         <Button
           variant="ghost"
           onClick={() => handleDeleteMeal(meal.id)}
+          ariaLabel={t("meal.delete")}
           className="text-zinc-400 dark:text-zinc-500 hover:text-red-500"
         >
           <Trash2 size={16} strokeWidth={1.5} />
@@ -149,6 +154,8 @@ export default function MealSection({
                 />
                   <button
                     onClick={() => deleteItem(item.id)}
+                    aria-label={t("meal.deleteItem")}
+                    title={t("meal.deleteItem")}
                     className="text-zinc-400 dark:text-zinc-500 hover:text-foreground transition"
                   >
                     <Trash2 size={16} strokeWidth={1.5} />
@@ -158,12 +165,10 @@ export default function MealSection({
 
               {expandedItems[item.id] && (
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 pl-2">
-                  {calc.calories} kcal | 
-                  P {calc.protein.toFixed(1)} | 
-                  F {calc.fat.toFixed(1)} | 
-                  C {calc.carbs.toFixed(1)} | 
-                  Fiber {calc.fiber.toFixed(1)} | 
-                  Salt {calc.salt.toFixed(1)}
+                  {calc.calories} {t("unit.kcal")} | {t("abbr.protein")}{" "}
+                  {calc.protein.toFixed(1)} | {t("abbr.fat")} {calc.fat.toFixed(1)} |{" "}
+                  {t("abbr.carbs")} {calc.carbs.toFixed(1)} | {t("nutrient.fiber")}{" "}
+                  {calc.fiber.toFixed(1)} | {t("nutrient.salt")} {calc.salt.toFixed(1)}
                 </div>
               )}
             </div>
@@ -175,12 +180,12 @@ export default function MealSection({
 
         return (
             <div className="border-t border-zinc-200 dark:border-zinc-800 pt-3 mt-3 text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap gap-4">
-            <span>{totals.calories} kcal</span>
-            <span>P {totals.protein.toFixed(1)}</span>
-            <span>F {totals.fat.toFixed(1)}</span>
-            <span>C {totals.carbs.toFixed(1)}</span>
-            <span>Fiber {totals.fiber.toFixed(1)}</span>
-            <span>Salt {totals.salt.toFixed(1)}</span>
+            <span>{totals.calories} {t("unit.kcal")}</span>
+            <span>{t("abbr.protein")} {totals.protein.toFixed(1)}</span>
+            <span>{t("abbr.fat")} {totals.fat.toFixed(1)}</span>
+            <span>{t("abbr.carbs")} {totals.carbs.toFixed(1)}</span>
+            <span>{t("nutrient.fiber")} {totals.fiber.toFixed(1)}</span>
+            <span>{t("nutrient.salt")} {totals.salt.toFixed(1)}</span>
             </div>
         );
       })()}
@@ -191,13 +196,13 @@ export default function MealSection({
             <button
               key={product.id}
               onClick={() => addItem(meal.id, product, grams)}
-              title={`Add ${product.name}, ${grams} g`}
+              title={t("meal.quickAdd", { name: product.name, grams })}
               className="inline-flex items-center gap-1 max-w-full text-xs text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-full px-2.5 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
               <Plus size={12} strokeWidth={1.75} className="flex-none" />
               <span className="truncate">{product.name}</span>
               <span className="flex-none text-zinc-400 dark:text-zinc-500">
-                · {grams} g
+                · {grams} {g}
               </span>
             </button>
           ))}
@@ -208,13 +213,13 @@ export default function MealSection({
         <Input
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
-          placeholder="Search product..."
+          placeholder={t("meal.search")}
           className="flex-1 min-w-0"
         />
         <button
           onClick={onScan}
-          aria-label="Scan barcode"
-          title="Scan barcode"
+          aria-label={t("meal.scan")}
+          title={t("meal.scan")}
           className="flex-none p-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
         >
           <ScanBarcode size={16} strokeWidth={1.5} />
@@ -237,7 +242,7 @@ export default function MealSection({
             </span>
             {usual > 0 && (
               <span className="flex-none text-xs text-zinc-400 dark:text-zinc-500">
-                usually {usual} g
+                {t("meal.usually", { grams: usual })}
               </span>
             )}
           </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 // Camera barcode scanner (EAN-13 / EAN-8 / UPC). Uses the browser's built-in
 // BarcodeDetector when it exists (Chrome on Android), otherwise loads the free
@@ -41,6 +42,7 @@ function loadZxing(): Promise<any> {
 const isBarcode = (value: string) => /^\d{8,14}$/.test(value);
 
 export default function BarcodeScanner({ onDetected, onClose }: Props) {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const doneRef = useRef(false);
   const [status, setStatus] = useState<"starting" | "scanning" | "error">(
@@ -68,7 +70,7 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
       if (!video) return;
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        setErrorText("This browser can't use the camera. Type the code below.");
+        setErrorText(t("scanner.noCamera"));
         setStatus("error");
         return;
       }
@@ -133,8 +135,8 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
         if (cancelled) return;
         setErrorText(
           err?.name === "NotAllowedError"
-            ? "Camera access was blocked. Allow it in the browser settings, or type the code below."
-            : "Couldn't start the camera. Type the code below."
+            ? t("scanner.blocked")
+            : t("scanner.cantStart")
         );
         setStatus("error");
       }
@@ -156,7 +158,7 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
   const submitManual = () => {
     const code = manual.replace(/\s/g, "");
     if (!isBarcode(code)) {
-      setManualError("A barcode has 8 to 14 digits.");
+      setManualError(t("scanner.invalid"));
       return;
     }
     finish(code);
@@ -172,10 +174,10 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Scan barcode</h2>
+          <h2 className="text-sm font-semibold">{t("scanner.title")}</h2>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="p-1 rounded-md text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             <X size={18} strokeWidth={1.5} />
@@ -194,19 +196,19 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
           )}
           {status !== "scanning" && (
             <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-zinc-300">
-              {status === "starting" ? "Starting camera..." : errorText}
+              {status === "starting" ? t("scanner.starting") : errorText}
             </div>
           )}
         </div>
 
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Point the camera at the barcode on the package.
+          {t("scanner.point")}
         </p>
 
         <div className="flex gap-2">
           <input
             inputMode="numeric"
-            placeholder="Or type the code"
+            placeholder={t("scanner.typeCode")}
             value={manual}
             onChange={(e) => {
               setManual(e.target.value);
@@ -221,7 +223,7 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
             onClick={submitManual}
             className="px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
-            Use
+            {t("scanner.use")}
           </button>
         </div>
         {manualError && <p className="text-xs text-red-500">{manualError}</p>}

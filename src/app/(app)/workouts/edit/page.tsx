@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { loadProgram } from "@/lib/workouts";
+import { useI18n } from "@/lib/i18n/client";
 
 // Editing works on a local copy; nothing is written until "Save program".
 // Removed days/exercises are archived, not deleted, so history is kept.
@@ -36,6 +37,7 @@ const intOrNull = (v: string) => {
 
 export default function EditProgramPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [userId, setUserId] = useState<string | null>(null);
   const [days, setDays] = useState<DayForm[]>([]);
   const [exercises, setExercises] = useState<ExerciseForm[]>([]);
@@ -71,7 +73,7 @@ export default function EditProgramPage() {
         );
       } catch (err) {
         console.error(err);
-        setError("Could not load the program.");
+        setError(t("edit.err.load"));
       }
       setLoading(false);
     };
@@ -88,11 +90,14 @@ export default function EditProgramPage() {
 
   const addDay = () => {
     const letter = String.fromCharCode(65 + days.length);
-    setDays([...days, { id: uuid(), name: `Day ${letter}`, focus: "", isNew: true }]);
+    setDays([
+      ...days,
+      { id: uuid(), name: t("edit.defaultDay", { letter }), focus: "", isNew: true },
+    ]);
   };
 
   const removeDay = (day: DayForm) => {
-    if (!confirm(`Remove ${day.name || "this day"} and its exercises? History is kept.`)) return;
+    if (!confirm(t("edit.removeDayConfirm", { day: day.name || t("edit.thisDay") }))) return;
     setDays(days.filter((d) => d.id !== day.id));
     const dayExercises = exercises.filter((e) => e.day_id === day.id);
     setExercises(exercises.filter((e) => e.day_id !== day.id));
@@ -137,11 +142,11 @@ export default function EditProgramPage() {
     if (!userId || savingRef.current) return;
 
     if (days.some((d) => !d.name.trim())) {
-      setError("Every day needs a name.");
+      setError(t("edit.err.dayName"));
       return;
     }
     if (exercises.some((e) => !e.name.trim())) {
-      setError("Every exercise needs a name.");
+      setError(t("edit.err.exName"));
       return;
     }
 
@@ -210,14 +215,14 @@ export default function EditProgramPage() {
       router.push("/workouts");
     } catch (err) {
       console.error(err);
-      setError("Could not save the program. Check your connection and try again.");
+      setError(t("edit.err.save"));
       savingRef.current = false;
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <div className="max-w-3xl mx-auto px-4 py-6 text-sm text-zinc-500">Loading...</div>;
+    return <div className="max-w-3xl mx-auto px-4 py-6 text-sm text-zinc-500">{t("common.loading")}</div>;
   }
 
   return (
@@ -226,15 +231,15 @@ export default function EditProgramPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/workouts"
-            aria-label="Back to workouts"
+            aria-label={t("edit.back")}
             className="p-1.5 rounded-md text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             <ChevronLeft size={18} strokeWidth={1.5} />
           </Link>
-          <h1 className="text-xl font-semibold tracking-tight">Edit program</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("edit.title")}</h1>
         </div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Days go in a circle in this order. Weights are set on the workout screen.
+          {t("edit.hint")}
         </p>
 
         {days.map((day, dayIndex) => (
@@ -245,7 +250,7 @@ export default function EditProgramPage() {
             <div className="flex gap-2 items-center">
               <input
                 value={day.name}
-                placeholder="Day name"
+                placeholder={t("edit.dayName")}
                 onChange={(e) =>
                   setDays(days.map((d) => (d.id === day.id ? { ...d, name: e.target.value } : d)))
                 }
@@ -253,20 +258,20 @@ export default function EditProgramPage() {
               />
               <input
                 value={day.focus}
-                placeholder="Focus, e.g. volume"
+                placeholder={t("edit.focus")}
                 onChange={(e) =>
                   setDays(days.map((d) => (d.id === day.id ? { ...d, focus: e.target.value } : d)))
                 }
                 className={`${inputClass} flex-1 min-w-0`}
               />
               <div className="flex-none flex">
-                <IconButton label="Move day up" onClick={() => setDays(move(days, dayIndex, -1))}>
+                <IconButton label={t("edit.moveDayUp")} onClick={() => setDays(move(days, dayIndex, -1))}>
                   <ArrowUp size={15} strokeWidth={1.5} />
                 </IconButton>
-                <IconButton label="Move day down" onClick={() => setDays(move(days, dayIndex, 1))}>
+                <IconButton label={t("edit.moveDayDown")} onClick={() => setDays(move(days, dayIndex, 1))}>
                   <ArrowDown size={15} strokeWidth={1.5} />
                 </IconButton>
-                <IconButton label="Remove day" onClick={() => removeDay(day)} danger>
+                <IconButton label={t("edit.removeDay")} onClick={() => removeDay(day)} danger>
                   <Trash2 size={15} strokeWidth={1.5} />
                 </IconButton>
               </div>
@@ -282,44 +287,44 @@ export default function EditProgramPage() {
                   <div className="flex gap-2 items-center">
                     <input
                       value={ex.name}
-                      placeholder="Exercise name"
+                      placeholder={t("edit.exerciseName")}
                       onChange={(e) => updateExercise(ex.id, { name: e.target.value })}
                       className={`${inputClass} flex-1 min-w-0`}
                     />
                     <div className="flex-none flex">
-                      <IconButton label="Move exercise up" onClick={() => moveExercise(ex, -1)}>
+                      <IconButton label={t("edit.moveExUp")} onClick={() => moveExercise(ex, -1)}>
                         <ArrowUp size={15} strokeWidth={1.5} />
                       </IconButton>
-                      <IconButton label="Move exercise down" onClick={() => moveExercise(ex, 1)}>
+                      <IconButton label={t("edit.moveExDown")} onClick={() => moveExercise(ex, 1)}>
                         <ArrowDown size={15} strokeWidth={1.5} />
                       </IconButton>
-                      <IconButton label="Remove exercise" onClick={() => removeExercise(ex)} danger>
+                      <IconButton label={t("edit.removeEx")} onClick={() => removeExercise(ex)} danger>
                         <Trash2 size={15} strokeWidth={1.5} />
                       </IconButton>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
                     <RangeField
-                      label="Sets"
+                      label={t("edit.sets")}
                       min={ex.sets_min}
                       max={ex.sets_max}
                       onChange={(min, max) => updateExercise(ex.id, { sets_min: min, sets_max: max })}
                     />
                     <RangeField
-                      label="Reps"
+                      label={t("edit.reps")}
                       min={ex.reps_min}
                       max={ex.reps_max}
                       onChange={(min, max) => updateExercise(ex.id, { reps_min: min, reps_max: max })}
                     />
                       <label className="flex items-center gap-1.5">
-                        Weight step
+                        {t("edit.step")}
                         <input
                           inputMode="decimal"
                           value={ex.weight_step}
                           onChange={(e) => updateExercise(ex.id, { weight_step: e.target.value })}
                           className={`${inputClass} w-14 text-center`}
                         />
-                        kg
+                        {t("unit.kg")}
                       </label>
                   </div>
                 </div>
@@ -329,7 +334,7 @@ export default function EditProgramPage() {
               onClick={() => addExercise(day.id)}
               className="inline-flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400 hover:text-foreground transition"
             >
-              <Plus size={14} strokeWidth={1.75} /> Add exercise
+              <Plus size={14} strokeWidth={1.75} /> {t("edit.addExercise")}
             </button>
           </div>
         ))}
@@ -338,19 +343,19 @@ export default function EditProgramPage() {
           onClick={addDay}
           className="w-full py-2 rounded-lg text-sm border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-foreground hover:bg-zinc-50 dark:hover:bg-zinc-900 transition"
         >
-          Add day
+          {t("edit.addDay")}
         </button>
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="fixed bottom-0 inset-x-0 bg-background/90 backdrop-blur border-t border-zinc-200 dark:border-zinc-800">
+        <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-0 inset-x-0 z-30 bg-background/90 backdrop-blur border-t border-zinc-200 dark:border-zinc-800">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <button
               onClick={save}
               disabled={saving}
               className="w-full py-2.5 rounded-lg text-sm bg-foreground text-background hover:opacity-90 transition disabled:opacity-50 disabled:cursor-wait"
             >
-              {saving ? "Saving..." : "Save program"}
+              {saving ? t("common.saving") : t("edit.save")}
             </button>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Minus, Plus, Pencil, History } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { localDateString } from "@/lib/date";
+import { useI18n } from "@/lib/i18n/client";
 import {
   formatShortDate,
   formatTarget,
@@ -31,6 +32,8 @@ const readDraft = (dayId: string): Draft => {
 
 export default function WorkoutsPage() {
   const router = useRouter();
+  const { t, locale } = useI18n();
+  const kg = t("unit.kg");
   const [userId, setUserId] = useState<string | null>(null);
   const [program, setProgram] = useState<Program | null>(null);
   const [dayId, setDayId] = useState<string | null>(null);
@@ -43,17 +46,19 @@ export default function WorkoutsPage() {
   const savingRef = useRef(false);
   const weightTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
-  const load = async (keepDay = false) => {
+  const load = async (keepDay = false): Promise<Program | null> => {
+    let loaded: Program | null = null;
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
       router.push("/login");
-      return;
+      return null;
     }
     setUserId(userData.user.id);
 
     try {
       const p = await loadProgram(userData.user.id);
       setProgram(p);
+      loaded = p;
       const w: Record<string, number> = {};
       p.exercises.forEach((e) => (w[e.id] = e.weight));
       setWeights(w);
@@ -66,8 +71,9 @@ export default function WorkoutsPage() {
       if (target) setDraft(readDraft(target));
     } catch (err) {
       console.error(err);
-      setError("Could not load workouts. Check your connection.");
+      setError(t("workouts.err.load"));
     }
+    return loaded;
   };
 
   useEffect(() => {
@@ -145,7 +151,7 @@ export default function WorkoutsPage() {
         .eq("id", exercise.id);
       if (error) {
         console.error(error);
-        setError("Weight was not saved. Check your connection.");
+        setError(t("workouts.err.weight"));
       }
     }, 600);
   };
@@ -167,7 +173,7 @@ export default function WorkoutsPage() {
     );
 
     if (rows.length === 0) {
-      setError("Enter reps for at least one set first.");
+      setError(t("workouts.enterReps"));
       return;
     }
 
@@ -177,7 +183,7 @@ export default function WorkoutsPage() {
     if (
       missing.length > 0 &&
       !confirm(
-        `${missing.length} exercise(s) have no sets entered. Finish anyway?`
+        t("workouts.missingConfirm", { n: missing.length })
       )
     ) {
       return;
@@ -223,13 +229,15 @@ export default function WorkoutsPage() {
         localStorage.removeItem(draftKey(dayId));
       } catch {}
 
-      const dayName = program.days.find((d) => d.id === dayId)?.name;
-      await load();
-      setMessage(`${dayName} saved.`);
+      const dayName = program.days.find((d) => d.id === dayId)?.name ?? "";
+      const updated = await load();
+      setMessage(
+        t("workouts.saved", { day: dayName, next: updated ? nextDay(updated)?.name ?? "" : "" })
+      );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error(err);
-      setError("Workout was not saved. Your reps are kept — try again.");
+      setError(t("workouts.err.save"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -239,7 +247,7 @@ export default function WorkoutsPage() {
   if (!program) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-6 text-sm text-zinc-500">
-        {error ? <p className="text-red-500">{error}</p> : "Loading..."}
+        {error ? <p className="text-red-500">{error}</p> : t("common.loading")}
       </div>
     );
   }
@@ -247,16 +255,15 @@ export default function WorkoutsPage() {
   if (program.days.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">Workouts</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("workouts.title")}</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Set up your program: training days in the order you do them, and the
-          exercises for each day.
+          {t("workouts.setupText")}
         </p>
         <Link
           href="/workouts/edit"
           className="inline-block px-4 py-2 rounded-lg text-sm bg-foreground text-background hover:opacity-90 transition"
         >
-          Create program
+          {t("workouts.createProgram")}
         </Link>
       </div>
     );
@@ -273,7 +280,7 @@ export default function WorkoutsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {error && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] flex items-start gap-3 text-sm text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2 shadow">
+        <div className="fixed bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] flex items-start gap-3 text-sm text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2 shadow">
           <span className="flex-1">{error}</span>
           <button onClick={() => setError(null)} className="opacity-70 hover:opacity-100">
             ✕
@@ -297,7 +304,7 @@ export default function WorkoutsPage() {
                 {d.name}
                 {d.id === next?.id && (
                   <span className="ml-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                    next
+                    {t("workouts.next")}
                   </span>
                 )}
               </button>
@@ -306,16 +313,16 @@ export default function WorkoutsPage() {
           <div className="flex-none flex">
           <Link
             href="/workouts/history"
-            aria-label="Workout history"
-            title="Workout history"
+            aria-label={t("workouts.history")}
+            title={t("workouts.history")}
             className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             <History size={16} strokeWidth={1.5} />
           </Link>
           <Link
             href="/workouts/edit"
-            aria-label="Edit program"
-            title="Edit program"
+            aria-label={t("workouts.editProgram")}
+            title={t("workouts.editProgram")}
             className="flex-none p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             <Pencil size={16} strokeWidth={1.5} />
@@ -325,7 +332,7 @@ export default function WorkoutsPage() {
 
         {message && (
           <div className="text-sm text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 rounded-lg px-3 py-2">
-            {message} Next workout: {next?.name}.
+            {message}
           </div>
         )}
 
@@ -335,7 +342,10 @@ export default function WorkoutsPage() {
             {[
               day?.focus,
               lastDay &&
-                `last workout: ${lastDay.name}, ${formatShortDate(lastSession.date)}`,
+                t("workouts.lastWorkout", {
+                  day: lastDay.name,
+                  date: formatShortDate(lastSession.date),
+                }),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -344,9 +354,9 @@ export default function WorkoutsPage() {
 
         {exercises.length === 0 && (
           <p className="text-sm text-zinc-500">
-            No exercises on this day yet.{" "}
+            {t("workouts.noExercises")}{" "}
             <Link href="/workouts/edit" className="underline">
-              Add exercises
+              {t("workouts.addExercises")}
             </Link>
           </p>
         )}
@@ -368,11 +378,11 @@ export default function WorkoutsPage() {
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{exercise.name}</div>
                     <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {formatTarget(exercise)}
+                      {formatTarget(exercise, (n) => t("workouts.sets", { sets: n }))}
                       {last &&
-                        ` · last: ${last.reps.join(" · ")}${
+                        ` · ${t("workouts.last", { reps: last.reps.join(" · ") })}${
                           last.weight !== weight
-                            ? ` at ${formatWeight(last.weight)}`
+                            ? ` ${t("workouts.at", { weight: formatWeight(last.weight, kg, locale) })}`
                             : ""
                         }`}
                     </div>
@@ -381,7 +391,7 @@ export default function WorkoutsPage() {
                     <div className="flex-none flex items-center gap-1">
                       <button
                         onClick={() => changeWeight(exercise, -1)}
-                        aria-label="Less weight"
+                        aria-label={t("workouts.lessWeight")}
                         className="p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                       >
                         <Minus size={14} strokeWidth={1.75} />
@@ -389,7 +399,7 @@ export default function WorkoutsPage() {
                       <label className="flex items-center gap-1 text-sm font-medium">
                         <input
                           inputMode="decimal"
-                          aria-label={`${exercise.name} weight`}
+                          aria-label={t("workouts.weightOf", { name: exercise.name })}
                           value={weightText[exercise.id] ?? String(weight)}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) =>
@@ -404,11 +414,11 @@ export default function WorkoutsPage() {
                           }}
                           className="w-14 h-8 text-center tabular-nums bg-background border border-zinc-300 dark:border-zinc-700 rounded-md text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20"
                         />
-                        kg
+                        {kg}
                       </label>
                       <button
                         onClick={() => changeWeight(exercise, 1)}
-                        aria-label="More weight"
+                        aria-label={t("workouts.moreWeight")}
                         className="p-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                       >
                         <Plus size={14} strokeWidth={1.75} />
@@ -418,7 +428,7 @@ export default function WorkoutsPage() {
 
                 {addWeight && (
                   <div className="text-xs text-emerald-700 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300 rounded-lg px-2.5 py-1.5">
-                    All sets hit {exercise.reps_max} last time — time to add weight.
+                    {t("workouts.addWeightHint", { reps: exercise.reps_max ?? "" })}
                   </div>
                 )}
 
@@ -427,7 +437,7 @@ export default function WorkoutsPage() {
                     <input
                       key={i}
                       inputMode="numeric"
-                      aria-label={`Set ${i + 1} reps`}
+                      aria-label={t("workouts.setReps", { n: i + 1 })}
                       placeholder={
                         last?.reps[i] !== undefined
                           ? String(last.reps[i])
@@ -441,16 +451,16 @@ export default function WorkoutsPage() {
                     />
                   ))}
                   <span className="text-xs text-zinc-400">
-                    reps
-                    {exercise.sets_max > exercise.sets_min && " · last optional"}
+                    {t("workouts.reps")}
+                    {exercise.sets_max > exercise.sets_min && ` · ${t("workouts.lastOptional")}`}
                   </span>
                   {history && history.length > 0 && (
                     <button
                       onClick={() =>
                         setOpenHistory(openHistory === exercise.id ? null : exercise.id)
                       }
-                      aria-label="History"
-                      title="History"
+                      aria-label={t("workouts.exerciseHistory")}
+                      title={t("workouts.exerciseHistory")}
                       className="ml-auto p-1.5 rounded-md text-zinc-400 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                     >
                       <History size={15} strokeWidth={1.5} />
@@ -464,7 +474,7 @@ export default function WorkoutsPage() {
                       <div key={i} className="flex justify-between gap-3">
                         <span>{formatShortDate(h.date)}</span>
                         <span className="tabular-nums">
-                          {`${formatWeight(h.weight)} · `}
+                          {`${formatWeight(h.weight, kg, locale)} · `}
                           {h.reps.join(" · ")}
                         </span>
                       </div>
@@ -482,7 +492,7 @@ export default function WorkoutsPage() {
             disabled={saving}
             className="w-full py-2.5 rounded-lg text-sm bg-foreground text-background hover:opacity-90 transition disabled:opacity-50 disabled:cursor-wait"
           >
-            {saving ? "Saving..." : `Finish ${day?.name}`}
+            {saving ? t("common.saving") : t("workouts.finish", { day: day?.name ?? "" })}
           </button>
         )}
       </div>

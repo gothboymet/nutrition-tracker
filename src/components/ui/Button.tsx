@@ -4,6 +4,7 @@ type Props = {
   variant?: "primary" | "secondary" | "ghost";
   className?: string;
   disabled?: boolean;
+  ariaLabel?: string;
 };
 
 export default function Button({
@@ -12,6 +13,7 @@ export default function Button({
   variant = "secondary",
   className = "",
   disabled = false,
+  ariaLabel,
 }: Props) {
   const base =
     "px-3 py-1.5 text-sm rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-wait";
@@ -38,6 +40,8 @@ export default function Button({
     <button
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       className={`${base} ${variants[variant]} ${className}`}
     >
       {children}
