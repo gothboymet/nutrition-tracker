@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { ScanBarcode, Star, X } from "lucide-react";
+import { Archive, Pencil, ScanBarcode, Star, X } from "lucide-react";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { lookupBarcode, ProductDraft, Warning } from "@/lib/openfoodfacts";
 import { useI18n } from "@/lib/i18n/client";
@@ -471,12 +471,14 @@ export default function ProductsPage() {
                   </div>
                   </div>
 
-                  <div className="flex gap-3 text-xs">
+                  <div className="flex-none flex gap-3">
                     <button
                       onClick={() => startEdit(p)}
-                      className="text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
+                      aria-label={t("common.edit")}
+                      title={t("common.edit")}
+                      className="p-1.5 -m-1 rounded-md text-zinc-400 dark:text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                     >
-                      {t("common.edit")}
+                      <Pencil size={15} strokeWidth={1.5} />
                     </button>
 
                     <button
@@ -485,9 +487,11 @@ export default function ProductsPage() {
                         if (!confirmed) return;
                         archiveProduct(p.id);
                       }}
-                      className="text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition"
+                      aria-label={t("products.archive")}
+                      title={t("products.archive")}
+                      className="p-1.5 -m-1 rounded-md text-zinc-400 dark:text-zinc-500 hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
                     >
-                      {t("products.archive")}
+                      <Archive size={15} strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
