@@ -14,6 +14,7 @@ import {
 import { localDateString } from "@/lib/date";
 import { useI18n } from "@/lib/i18n/client";
 import { TKey } from "@/lib/i18n/dictionaries";
+import Measurements from "@/components/profile/Measurements";
 
 const inputClass =
   "w-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-neutral-900 text-black dark:text-white rounded-lg px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white transition";
@@ -498,6 +499,8 @@ export default function ProfilePage() {
             {exporting ? t("auth.wait") : t("profile.export")}
           </button>
         </div>
+
+        <Measurements onWeightSaved={(w) => setWeight(String(w))} />
       </div>
     </div>
   );
