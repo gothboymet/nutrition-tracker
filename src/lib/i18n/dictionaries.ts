@@ -3,6 +3,16 @@
 // "{name}" placeholders are filled in by t("key", { name: ... }).
 
 const en = {
+  "profile.sex.male": "Male",
+  "profile.sex.female": "Female",
+  "profile.sexRequired": "Choose your sex in the profile.",
+  "meas.lean": "Lean mass (estimate)",
+  "meas.bodyfat": "Body fat % (estimate)",
+  "meas.bestGain": "Best gain: {from} – {to}, +{gain} kg lean mass",
+  "meas.estimateNote": "Estimated with the US Navy formula from neck, belly and height. The exact number can be off by 3–4 % body fat, but the trend is reliable if you measure the same way. Lean mass is everything except fat: muscle, water, bones — look at changes over 2–3 months.",
+  "meas.composeNeed": "For lean mass and body fat, fill in sex and height in the profile and measure neck and belly (at navel).",
+  "meas.composeNeedF": "For lean mass and body fat, fill in height in the profile and measure neck, belly (at navel) and glutes.",
+
   "meas.title": "Body measurements",
   "meas.howTo": "Once a month, in the morning before eating, always at the same spots.",
   "meas.none": "No measurements yet. Take the first one — then once a month.",
@@ -53,7 +63,7 @@ const en = {
   "profile.calc.strength": "Strength training, min/week",
   "profile.calc.other": "Other sport, min/week",
   "profile.calc.otherHint": "Other sport is anything without steps: cycling, swimming, team games.",
-  "profile.calc.needData": "Fill in weight, height and age to see your number.",
+  "profile.calc.needData": "Fill in sex, weight, height and age to see your number.",
   "profile.calc.apply": "Use {kcal} kcal",
   "profile.calc.applyEmpty": "Use this number",
   "profile.calc.note": "This is an estimate. After 2–3 weeks check your weight and adjust by 100–200 kcal if needed. Want it more precise?",
@@ -297,6 +307,16 @@ export type Dict = typeof en;
 export type TKey = keyof Dict;
 
 const de: Dict = {
+  "profile.sex.male": "Mann",
+  "profile.sex.female": "Frau",
+  "profile.sexRequired": "Wähle dein Geschlecht im Profil.",
+  "meas.lean": "Fettfreie Masse (Schätzung)",
+  "meas.bodyfat": "Körperfett % (Schätzung)",
+  "meas.bestGain": "Bester Zuwachs: {from} – {to}, +{gain} kg fettfreie Masse",
+  "meas.estimateNote": "Geschätzt mit der US-Navy-Formel aus Hals, Bauch und Größe. Die genaue Zahl kann um 3–4 % Körperfett abweichen, der Verlauf ist aber verlässlich, wenn du immer gleich misst. Fettfreie Masse ist alles außer Fett: Muskeln, Wasser, Knochen — achte auf Veränderungen über 2–3 Monate.",
+  "meas.composeNeed": "Für fettfreie Masse und Körperfett: Geschlecht und Größe im Profil angeben und Hals sowie Bauch (Nabelhöhe) messen.",
+  "meas.composeNeedF": "Für fettfreie Masse und Körperfett: Größe im Profil angeben und Hals, Bauch (Nabelhöhe) und Gesäß messen.",
+
   "meas.title": "Körpermaße",
   "meas.howTo": "Einmal im Monat, morgens vor dem Essen, immer an denselben Stellen.",
   "meas.none": "Noch keine Maße. Miss jetzt zum ersten Mal — danach einmal im Monat.",
@@ -347,7 +367,7 @@ const de: Dict = {
   "profile.calc.strength": "Krafttraining, Min./Woche",
   "profile.calc.other": "Anderer Sport, Min./Woche",
   "profile.calc.otherHint": "Anderer Sport ist alles ohne Schritte: Radfahren, Schwimmen, Mannschaftssport.",
-  "profile.calc.needData": "Gib Gewicht, Größe und Alter ein, um deine Zahl zu sehen.",
+  "profile.calc.needData": "Gib Geschlecht, Gewicht, Größe und Alter ein, um deine Zahl zu sehen.",
   "profile.calc.apply": "{kcal} kcal übernehmen",
   "profile.calc.applyEmpty": "Zahl übernehmen",
   "profile.calc.note": "Das ist eine Schätzung. Prüfe nach 2–3 Wochen dein Gewicht und passe bei Bedarf um 100–200 kcal an. Genauer?",
@@ -575,6 +595,16 @@ const de: Dict = {
 };
 
 const uk: Dict = {
+  "profile.sex.male": "Чоловік",
+  "profile.sex.female": "Жінка",
+  "profile.sexRequired": "Вкажіть стать у профілі.",
+  "meas.lean": "Суха маса (оцінка)",
+  "meas.bodyfat": "% жиру (оцінка)",
+  "meas.bestGain": "Найкращий приріст: {from} – {to}, +{gain} кг сухої маси",
+  "meas.estimateNote": "Оцінка за формулою ВМС США з шиї, живота і зросту. Точне число може відрізнятися на 3–4 % жиру, але динаміка надійна, якщо міряти однаково. Суха маса — це все, крім жиру: м'язи, вода, кістки — дивіться на зміни за 2–3 місяці.",
+  "meas.composeNeed": "Для сухої маси і % жиру вкажіть стать і зріст у профілі та міряйте шию і живіт (по пупку).",
+  "meas.composeNeedF": "Для сухої маси і % жиру вкажіть зріст у профілі та міряйте шию, живіт (по пупку) і сідниці.",
+
   "meas.title": "Заміри",
   "meas.howTo": "Раз на місяць, зранку натщесерце, щоразу в тих самих місцях.",
   "meas.none": "Замірів ще немає. Зробіть перший — далі раз на місяць.",
@@ -625,7 +655,7 @@ const uk: Dict = {
   "profile.calc.strength": "Силові, хв/тиж",
   "profile.calc.other": "Інший спорт, хв/тиж",
   "profile.calc.otherHint": "Інший спорт — де немає кроків: велосипед, плавання, ігри.",
-  "profile.calc.needData": "Вкажіть вагу, зріст і вік, щоб побачити число.",
+  "profile.calc.needData": "Вкажіть стать, вагу, зріст і вік, щоб побачити число.",
   "profile.calc.apply": "Підставити {kcal} ккал",
   "profile.calc.applyEmpty": "Підставити",
   "profile.calc.note": "Це приблизна оцінка. Через 2–3 тижні звірте вагу і за потреби змініть на 100–200 ккал. Потрібно точніше?",
@@ -853,6 +883,16 @@ const uk: Dict = {
 };
 
 const ru: Dict = {
+  "profile.sex.male": "Мужской",
+  "profile.sex.female": "Женский",
+  "profile.sexRequired": "Укажите пол в профиле.",
+  "meas.lean": "Сухая масса (оценка)",
+  "meas.bodyfat": "% жира (оценка)",
+  "meas.bestGain": "Лучший прирост: {from} – {to}, +{gain} кг сухой массы",
+  "meas.estimateNote": "Оценка по формуле ВМС США из шеи, живота и роста. Точное число может отличаться на 3–4 % жира, но динамика надёжная, если мерить одинаково. Сухая масса — это всё, кроме жира: мышцы, вода, кости — смотрите на изменения за 2–3 месяца.",
+  "meas.composeNeed": "Для сухой массы и % жира укажите пол и рост в профиле и мерьте шею и живот (по пупку).",
+  "meas.composeNeedF": "Для сухой массы и % жира укажите рост в профиле и мерьте шею, живот (по пупку) и ягодицы.",
+
   "meas.title": "Замеры",
   "meas.howTo": "Раз в месяц, утром натощак, всегда в одних и тех же местах.",
   "meas.none": "Замеров пока нет. Сделайте первый — дальше раз в месяц.",
@@ -903,7 +943,7 @@ const ru: Dict = {
   "profile.calc.strength": "Силовые, мин/нед",
   "profile.calc.other": "Другой спорт, мин/нед",
   "profile.calc.otherHint": "Другой спорт — где нет шагов: велосипед, плавание, игры.",
-  "profile.calc.needData": "Укажите вес, рост и возраст, чтобы увидеть число.",
+  "profile.calc.needData": "Укажите пол, вес, рост и возраст, чтобы увидеть число.",
   "profile.calc.apply": "Подставить {kcal} ккал",
   "profile.calc.applyEmpty": "Подставить",
   "profile.calc.note": "Это примерная оценка. Через 2–3 недели сверьте вес и при необходимости поправьте на 100–200 ккал. Нужно точнее?",

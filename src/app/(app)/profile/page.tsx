@@ -9,6 +9,7 @@ import {
   estimateCalories,
   Mode,
   MODES,
+  Sex,
   STEP_LEVELS,
 } from "@/lib/calculations";
 import { localDateString } from "@/lib/date";
@@ -63,6 +64,7 @@ export default function ProfilePage() {
   const [height, setHeight] = useState("");
   const [calories, setCalories] = useState("");
   const [mode, setMode] = useState<Mode>("cut");
+  const [sex, setSex] = useState<Sex | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -70,7 +72,6 @@ export default function ProfilePage() {
 
   // Calorie calculator — these values are never saved.
   const [calcOpen, setCalcOpen] = useState(false);
-  const [sex, setSex] = useState<"male" | "female">("male");
   const [age, setAge] = useState("");
   const [stepsFactor, setStepsFactor] = useState(1.4);
   const [strengthMin, setStrengthMin] = useState("");
@@ -97,6 +98,7 @@ export default function ProfilePage() {
         setHeight(data.height ? String(data.height) : "");
         setCalories(String(data.calorie_target));
         if (MODES.includes(data.mode)) setMode(data.mode);
+        if (data.sex === "male" || data.sex === "female") setSex(data.sex);
       }
 
       setLoading(false);
@@ -122,7 +124,7 @@ export default function ProfilePage() {
     [weightNum, heightNum, caloriesNum, mode]
   );
 
-  const estimate = estimateCalories({
+  const estimate = sex && estimateCalories({
     sex,
     age: num(age),
     height: heightNum,
@@ -157,6 +159,10 @@ export default function ProfilePage() {
       alert(t("profile.positive"));
       return;
     }
+    if (!sex) {
+      alert(t("profile.sexRequired"));
+      return;
+    }
     if (!(heightNum >= 100 && heightNum <= 250)) {
       alert(t("profile.heightInvalid"));
       return;
@@ -176,6 +182,7 @@ export default function ProfilePage() {
     const profileValues = {
       weight: weightNum,
       height: heightNum,
+      sex,
       calorie_target: Math.round(caloriesNum),
       mode,
       updated_at: new Date().toISOString(),
@@ -294,6 +301,26 @@ export default function ProfilePage() {
         <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 bg-white dark:bg-neutral-950 space-y-5">
           <h1 className="text-xl font-semibold tracking-tight">{t("profile.title")}</h1>
 
+          <div className="space-y-1.5">
+            <label className={labelClass}>{t("profile.calc.sex")}</label>
+            <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
+              {(["male", "female"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSex(s)}
+                  className={`flex-1 py-2 text-sm transition ${
+                    sex === s
+                      ? "bg-zinc-200 dark:bg-neutral-800 text-black dark:text-white font-medium"
+                      : "bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-neutral-900"
+                  }`}
+                >
+                  {t(s === "male" ? "profile.sex.male" : "profile.sex.female")}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className={labelClass}>{t("profile.weight")}</label>
@@ -368,25 +395,6 @@ export default function ProfilePage() {
               <div className="overflow-hidden" inert={!calcOpen}>
                 <div className="mt-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-neutral-900/50 p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className={labelClass}>{t("profile.calc.sex")}</label>
-                      <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
-                        {(["male", "female"] as const).map((s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => setSex(s)}
-                            className={`flex-1 py-2 text-sm transition ${
-                              sex === s
-                                ? "bg-zinc-200 dark:bg-neutral-800 font-medium"
-                                : "text-zinc-600 dark:text-zinc-400"
-                            }`}
-                          >
-                            {t(s === "male" ? "profile.calc.male" : "profile.calc.female")}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
                     <div className="space-y-1.5">
                       <label className={labelClass}>{t("profile.calc.age")}</label>
                       <input
@@ -500,7 +508,11 @@ export default function ProfilePage() {
           </button>
         </div>
 
-        <Measurements onWeightSaved={(w) => setWeight(String(w))} />
+        <Measurements
+          onWeightSaved={(w) => setWeight(String(w))}
+          height={heightNum > 0 ? heightNum : null}
+          sex={sex}
+        />
       </div>
     </div>
   );

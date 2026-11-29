@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Pencil, Plus, Ruler, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { addDays, localDateString } from "@/lib/date";
-import { calculateTargets } from "@/lib/calculations";
+import { calculateTargets, leanMass, navyBodyFat, Sex } from "@/lib/calculations";
 import { useI18n } from "@/lib/i18n/client";
 import MeasurementChart from "@/components/profile/MeasurementChart";
 
 // Body measurements, taken about once a month. Each user has their own list
 // of measurements (fields); every entry stores a date, weight and values.
 
-type Field = { id: string; name: string; order_index: number };
+type Field = { id: string; name: string; order_index: number; kind: string | null };
+
+// Starter list: positions of the fields the body-fat formula needs.
+const DEFAULT_KINDS: Record<number, string> = { 0: "neck", 4: "navel", 5: "hips" };
 type Entry = {
   id: string;
   date: string;
@@ -41,9 +44,14 @@ const fmtDate = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 
 
 export default function Measurements({
   onWeightSaved,
+  height,
+  sex,
 }: {
   /** Called when a new latest entry changes the profile weight. */
   onWeightSaved?: (weight: number) => void;
+  /** From the profile; needed for the lean-mass estimate. */
+  height: number | null;
+  sex: Sex | null;
 }) {
   const { t, locale } = useI18n();
   const [userId, setUserId] = useState<string | null>(null);
@@ -75,7 +83,7 @@ export default function Measurements({
   const load = async (uid: string) => {
     const { data: f, error: fErr } = await supabase
       .from("measurement_fields")
-      .select("id, name, order_index, archived")
+      .select("id, name, order_index, archived, kind")
       .eq("user_id", uid)
       .order("order_index", { ascending: true });
     if (fErr) throw fErr;
@@ -88,8 +96,15 @@ export default function Measurements({
       const names = t("meas.defaults").split("|");
       const { data: created, error: cErr } = await supabase
         .from("measurement_fields")
-        .insert(names.map((name, i) => ({ user_id: uid, name, order_index: i })))
-        .select("id, name, order_index, archived");
+        .insert(
+          names.map((name, i) => ({
+            user_id: uid,
+            name,
+            order_index: i,
+            kind: DEFAULT_KINDS[i] ?? null,
+          }))
+        )
+        .select("id, name, order_index, archived, kind");
       if (cErr) throw cErr;
       fieldRows = created || [];
     }
@@ -553,13 +568,52 @@ export default function Measurements({
       {entries.length > 0 && !formOpen && !listOpen && (
         <div className="space-y-2">
           {entries.length >= 2 && (() => {
+            const byKind = (k: string) => fields.find((f) => f.kind === k)?.id;
+            const neckId = byKind("neck");
+            const navelId = byKind("navel");
+            const hipsId = byKind("hips");
+            const bodyFatOf = (e: Entry) =>
+              sex && height && neckId && navelId
+                ? navyBodyFat({
+                    sex,
+                    height,
+                    neck: e.values[neckId],
+                    navel: e.values[navelId],
+                    hips: hipsId ? e.values[hipsId] : null,
+                  })
+                : null;
+            const canCompose = entries.some((e) => bodyFatOf(e) !== null);
+            const valueOf = (e: Entry): number | null | undefined => {
+              if (chartField === "weight") return e.weight;
+              if (chartField === "bodyfat") return bodyFatOf(e);
+              if (chartField === "lean") {
+                const bf = bodyFatOf(e);
+                return bf !== null && e.weight ? leanMass(e.weight, bf) : null;
+              }
+              return e.values[chartField];
+            };
             const pts = [...entries]
               .reverse()
-              .map((e) => ({
-                date: e.date,
-                value: chartField === "weight" ? e.weight : e.values[chartField],
-              }))
+              .map((e) => ({ date: e.date, value: valueOf(e) }))
               .filter((p): p is { date: string; value: number } => p.value != null);
+
+            // Fastest lean-mass gain over a 2–3 month stretch.
+            let best: { from: string; to: string; gain: number } | null = null;
+            if (chartField === "lean") {
+              for (let i = 0; i < pts.length; i++)
+                for (let j = i + 1; j < pts.length; j++) {
+                  const days = daysBetween(pts[i].date, pts[j].date);
+                  const gain = pts[j].value - pts[i].value;
+                  if (days >= 50 && days <= 100 && gain > 0 && (!best || gain > best.gain))
+                    best = { from: pts[i].date, to: pts[j].date, gain };
+                }
+            }
+            const unit =
+              chartField === "weight" || chartField === "lean"
+                ? t("unit.kg")
+                : chartField === "bodyfat"
+                ? "%"
+                : t("meas.cm");
             return (
               <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
                 <label className="flex items-center justify-between gap-3">
@@ -570,19 +624,34 @@ export default function Measurements({
                     className="min-w-0 max-w-[70%] bg-background border border-zinc-300 dark:border-zinc-700 rounded-lg px-2 py-1 text-base sm:text-sm"
                   >
                     <option value="weight">{t("meas.weight")}</option>
+                    {canCompose && <option value="lean">{t("meas.lean")}</option>}
+                    {canCompose && <option value="bodyfat">{t("meas.bodyfat")}</option>}
                     {fields.map((f) => (
                       <option key={f.id} value={f.id}>{f.name}</option>
                     ))}
                   </select>
                 </label>
                 {pts.length >= 2 ? (
-                  <MeasurementChart
-                    points={pts}
-                    unit={chartField === "weight" ? t("unit.kg") : t("meas.cm")}
-                    locale={locale}
-                  />
+                  <MeasurementChart points={pts} unit={unit} locale={locale} />
                 ) : (
                   <p className="text-xs text-zinc-400">{t("meas.chartEmpty")}</p>
+                )}
+                {best && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300">
+                    {t("meas.bestGain", {
+                      from: fmtDate(best.from),
+                      to: fmtDate(best.to),
+                      gain: num(best.gain),
+                    })}
+                  </p>
+                )}
+                {(chartField === "lean" || chartField === "bodyfat") && (
+                  <p className="text-xs text-zinc-400 leading-relaxed">{t("meas.estimateNote")}</p>
+                )}
+                {!canCompose && (
+                  <p className="text-xs text-zinc-400">
+                    {t(sex === "female" ? "meas.composeNeedF" : "meas.composeNeed")}
+                  </p>
                 )}
               </div>
             );

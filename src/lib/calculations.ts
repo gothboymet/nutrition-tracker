@@ -101,3 +101,44 @@ export function estimateCalories(i: CalcInput): number | null {
   const floor = Math.max(bmr, i.sex === "male" ? 1500 : 1200);
   return Math.round(Math.max(goal, floor) / 50) * 50;
 }
+
+// ---- Body composition estimate (US Navy circumference method) ----
+//
+// Men: neck + belly at the navel + height. Women: also hips (widest point of
+// the glutes). Accurate to roughly ±3–4 % body fat, but consistent enough to
+// show the trend when measurements are taken the same way each time.
+
+export type Sex = "male" | "female";
+
+export function navyBodyFat({
+  sex,
+  height,
+  neck,
+  navel,
+  hips,
+}: {
+  sex: Sex;
+  height: number;
+  neck: number;
+  navel: number;
+  hips?: number | null;
+}): number | null {
+  if (!(height > 0 && neck > 0 && navel > neck)) return null;
+  let bf: number;
+  if (sex === "male") {
+    bf =
+      495 /
+        (1.0324 - 0.19077 * Math.log10(navel - neck) + 0.15456 * Math.log10(height)) -
+      450;
+  } else {
+    if (!(hips && hips > 0)) return null;
+    bf =
+      495 /
+        (1.29579 - 0.35004 * Math.log10(navel + hips - neck) + 0.221 * Math.log10(height)) -
+      450;
+  }
+  return bf > 2 && bf < 60 ? Math.round(bf * 10) / 10 : null;
+}
+
+export const leanMass = (weight: number, bodyFat: number) =>
+  Math.round(weight * (1 - bodyFat / 100) * 10) / 10;
