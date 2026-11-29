@@ -130,6 +130,8 @@ const en = {
   "auth.updatePassword": "Update password",
   "auth.passwordUpdated": "Password updated.",
   "auth.genericError": "Something went wrong. Try again.",
+  "auth.google": "Continue with Google",
+  "auth.or": "or",
 
   // Day
   "day.copyYesterday": "Copy yesterday",
@@ -430,6 +432,8 @@ const de: Dict = {
   "auth.updatePassword": "Passwort ändern",
   "auth.passwordUpdated": "Passwort geändert.",
   "auth.genericError": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+  "auth.google": "Weiter mit Google",
+  "auth.or": "oder",
 
   "day.copyYesterday": "Gestern kopieren",
   "day.copying": "Wird kopiert...",
@@ -718,6 +722,8 @@ const uk: Dict = {
   "auth.updatePassword": "Змінити пароль",
   "auth.passwordUpdated": "Пароль змінено.",
   "auth.genericError": "Щось пішло не так. Спробуйте ще раз.",
+  "auth.google": "Увійти через Google",
+  "auth.or": "або",
 
   "day.copyYesterday": "Копіювати вчора",
   "day.copying": "Копіювання...",
@@ -1006,6 +1012,8 @@ const ru: Dict = {
   "auth.updatePassword": "Сменить пароль",
   "auth.passwordUpdated": "Пароль изменён.",
   "auth.genericError": "Что-то пошло не так. Попробуйте ещё раз.",
+  "auth.google": "Войти через Google",
+  "auth.or": "или",
 
   "day.copyYesterday": "Скопировать вчера",
   "day.copying": "Копирование...",
