@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
-  Sun,
-  Moon,
   LogOut,
   CalendarDays,
   Apple,
@@ -16,6 +13,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import LanguageMenu from "@/components/LanguageMenu";
+import ThemeToggle from "@/components/ThemeToggle";
 import { TKey } from "@/lib/i18n/dictionaries";
 
 const NAV: { href: string; label: TKey; icon: typeof Apple }[] = [
@@ -31,28 +29,6 @@ const NAV: { href: string; label: TKey; icon: typeof Apple }[] = [
 export default function Header() {
   const pathname = usePathname();
   const { t } = useI18n();
-
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-
-  useEffect(() => {
-    // ThemeProvider may have applied the system theme; show the real one.
-    if (document.documentElement.getAttribute("data-theme") === "dark") {
-      setTheme("dark");
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
-    setTheme(newTheme);
-
-    if (newTheme === "dark") {
-      document.documentElement.setAttribute("data-theme", "dark");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
-
-    localStorage.setItem("theme", newTheme);
-  };
 
   const isActive = (path: string) =>
     pathname === path || pathname.startsWith(path + "/");
@@ -92,9 +68,7 @@ export default function Header() {
 
           <div className="flex items-center gap-1">
             <LanguageMenu />
-            <button onClick={toggleTheme} aria-label={t("nav.theme")} title={t("nav.theme")} className={iconButton}>
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+            <ThemeToggle />
             <button onClick={logout} aria-label={t("nav.logout")} title={t("nav.logout")} className={iconButton}>
               <LogOut size={16} />
             </button>

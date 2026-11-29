@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/client";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -105,7 +106,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground flex items-center justify-center">
-      <LanguageSwitcher className="absolute top-4 right-4" />
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <ThemeToggle />
+        <LanguageSwitcher />
+      </div>
       <div className="max-w-sm w-full px-6 py-8 space-y-6">
 
         <h1 className="text-xl font-semibold tracking-tight text-center">
