@@ -4,8 +4,9 @@
 // - Protein: US Dietary Reference Intakes (children 0.95 g/kg at 4–13,
 //   0.85 at 14–17, adults 0.8, pregnancy 1.1, lactation 1.3); ESPEN for
 //   older adults (≥ 1.0–1.2); ≥ 1.2 g/kg to keep muscle while losing weight,
-//   more from 50 and 65; ISSN for strength training (1.4–2.0, more in a
-//   calorie deficit).
+//   more from 50 and 65. Strength training: the top of the ISSN range,
+//   2.0 g/kg (maintain and gain), and 2.5 when losing weight (ISSN 2.3–3.1
+//   per kg of lean mass ≈ 2.0–2.6 per kg of body weight).
 // - Fat: 25–35 % of energy for children 4–18, 20–35 % for adults; at least
 //   0.6 g/kg for adults so very low calories don't starve hormones.
 // - Fiber: 14 g per 1000 kcal; adults at least 25 g (EFSA).
@@ -137,7 +138,7 @@ export function proteinPerKg(p: {
   const age = p.age ?? 30;
   if (age < 14) return 0.95;
   if (age < 18) return 0.85;
-  if (p.strength) return { cut: 2.0, maintain: 1.6, bulk: 1.8 }[p.mode];
+  if (p.strength) return { cut: 2.5, maintain: 2.0, bulk: 2.0 }[p.mode];
   if (p.mode === "cut") return age >= 65 ? 1.5 : age >= 50 ? 1.4 : 1.2;
   return age >= 65 ? 1.1 : 1.0;
 }
