@@ -6,7 +6,8 @@
 //   older adults (≥ 1.0–1.2); ≥ 1.2 g/kg to keep muscle while losing weight,
 //   more from 50 and 65. Strength training: the top of the ISSN range,
 //   2.0 g/kg (maintain and gain), and 2.5 when losing weight (ISSN 2.3–3.1
-//   per kg of lean mass ≈ 2.0–2.6 per kg of body weight).
+//   per kg of lean mass ≈ 2.0–2.6 per kg of body weight) — stepping down
+//   towards 2.0 on low calories so at least 130 g of carbs remain.
 // - Fat: 25–35 % of energy for children 4–18, 20–35 % for adults; at least
 //   0.6 g/kg for adults so very low calories don't starve hormones.
 // - Fiber: 14 g per 1000 kcal; adults at least 25 g (EFSA).
@@ -220,10 +221,16 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
   const calories = p.auto_calories && auto ? auto : Math.round(p.calorie_target || auto || 0);
   const ref = referenceWeight(p.weight, p.height, age);
 
-  const protein = proteinPerKg({ age, mode, strength: p.strength, situation: p.situation }) * ref;
   const fatShare = child || p.situation !== "none" || mode === "maintain" ? 0.3 : 0.25;
   const fat = Math.max((calories * fatShare) / 9, child ? 0 : 0.6 * ref);
   const fiber = Math.max((14 * calories) / 1000, child ? 0 : 25);
+  let protein = proteinPerKg({ age, mode, strength: p.strength, situation: p.situation }) * ref;
+  // Strength training on a cut: 2.5 g/kg, but leave at least 130 g of carbs —
+  // on low calories (small people) protein steps down, no lower than 2.0 g/kg.
+  if (p.strength && mode === "cut" && !child) {
+    const roomForProtein = (calories - fat * 9 - fiber * 2 - 130 * 4) / 4;
+    protein = Math.max(Math.min(protein, roomForProtein), 2.0 * ref);
+  }
   const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
 
   const childSalt = age != null && age < 16;
