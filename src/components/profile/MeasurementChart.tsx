@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 // A small line chart of one measurement over time (oldest left, newest right).
 // Plain SVG, no chart library. Light grid with values on the left, month
-// marks along the bottom; tap a point to see its date and value.
+// marks along the bottom. Hovering with the mouse — or touching and sliding a
+// finger — shows the nearest point's value and date right next to it.
 
 export type Point = { date: string; value: number };
 
@@ -55,6 +56,7 @@ export default function MeasurementChart({
   locale: string;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   if (points.length < 2) return null;
 
   const W = 320;
@@ -99,11 +101,57 @@ export default function MeasurementChart({
   const change = Math.round((last.value - first.value) * 10) / 10;
   const sel = selected != null ? points[selected] ?? null : null;
 
+  // Nearest point to the pointer along the time axis.
+  const pick = (clientX: number) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    const px = ((clientX - box.left) / box.width) * W;
+    let best = 0;
+    let bestDist = Infinity;
+    points.forEach((p, i) => {
+      const d = Math.abs(x(time(p.date)) - px);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    setSelected(best);
+  };
+
+  // Tooltip box next to the selected point, kept inside the chart.
+  let tip: { x: number; y: number; w: number; value: string; date: string } | null = null;
+  if (sel) {
+    const value = `${fmt(sel.value)} ${unit}`;
+    const date = fmtDate(sel.date);
+    const w = Math.max(value.length * 6.2, date.length * 5.2) + 12;
+    const h = 30;
+    const cx = x(time(sel.date));
+    const cy = y(sel.value);
+    let tx: number;
+    let ty: number;
+    if (cy - h - 8 >= 0) {
+      // Above the point.
+      tx = Math.min(Math.max(cx - w / 2, padLeft), W - padRight - w);
+      ty = cy - h - 8;
+    } else {
+      // Near the top: beside the point, on whichever side has room.
+      tx = cx + 10 + w <= W - padRight ? cx + 10 : cx - 10 - w;
+      ty = Math.min(Math.max(cy - h / 2, 0), H - padBottom - h);
+    }
+    tip = { x: tx, y: ty, w, value, date };
+  }
+
   return (
     <div className="space-y-1">
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto text-foreground select-none"
+        className="w-full h-auto text-foreground select-none touch-pan-y"
+        onPointerMove={(e) => pick(e.clientX)}
+        onPointerDown={(e) => pick(e.clientX)}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") setSelected(null);
+        }}
         role="img"
         aria-label={`${fmt(first.value)} → ${fmt(last.value)} ${unit}`}
       >
@@ -155,24 +203,38 @@ export default function MeasurementChart({
         )}
 
         {points.map((p, i) => (
-          <g key={p.date} onClick={() => setSelected(selected === i ? null : i)} className="cursor-pointer">
-            {/* Bigger invisible target so points are easy to tap on a phone. */}
-            <circle cx={x(time(p.date))} cy={y(p.value)} r="9" fill="transparent" />
-            <circle cx={x(time(p.date))} cy={y(p.value)} r={selected === i ? 4 : 2.5} fill="currentColor" />
-          </g>
+          <circle
+            key={p.date}
+            cx={x(time(p.date))}
+            cy={y(p.value)}
+            r={selected === i ? 4 : 2.5}
+            fill="currentColor"
+          />
         ))}
+
+        {tip && (
+          <g pointerEvents="none">
+            <rect
+              x={tip.x}
+              y={tip.y}
+              width={tip.w}
+              height={30}
+              rx={5}
+              className="fill-white dark:fill-neutral-900 stroke-zinc-300 dark:stroke-zinc-700"
+              strokeWidth="1"
+            />
+            <text x={tip.x + tip.w / 2} y={tip.y + 13} fontSize="10.5" fontWeight="600" textAnchor="middle" fill="currentColor" className="tabular-nums">
+              {tip.value}
+            </text>
+            <text x={tip.x + tip.w / 2} y={tip.y + 24} fontSize="8.5" textAnchor="middle" className="fill-zinc-500 tabular-nums">
+              {tip.date}
+            </text>
+          </g>
+        )}
       </svg>
       <div className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-        {sel ? (
-          <>
-            {fmtDate(sel.date)}: <span className="text-foreground font-medium">{fmt(sel.value)} {unit}</span>
-          </>
-        ) : (
-          <>
-            {fmt(first.value)} → {fmt(last.value)} {unit} ({change > 0 ? "+" : change < 0 ? "−" : "±"}
-            {fmt(Math.abs(change))}) · {fmtDate(first.date)} – {fmtDate(last.date)}
-          </>
-        )}
+        {fmt(first.value)} → {fmt(last.value)} {unit} ({change > 0 ? "+" : change < 0 ? "−" : "±"}
+        {fmt(Math.abs(change))}) · {fmtDate(first.date)} – {fmtDate(last.date)}
       </div>
     </div>
   );
