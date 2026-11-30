@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Copy } from "lucide-react";
+import { ChevronDown, Copy } from "lucide-react";
 import {
   isPregnant,
   MIN_AGE,
@@ -82,6 +82,8 @@ export default function ProfilePage() {
   const [manualFat, setManualFat] = useState("");
   const [manualCarbs, setManualCarbs] = useState("");
 
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [extraOpen, setExtraOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -399,22 +401,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className={labelClass}>{t("profile.situation")}</label>
-            <select
-              value={situation}
-              onChange={(e) => setSituation(e.target.value as Situation)}
-              className={inputClass}
-            >
-              {situations.map((s) => (
-                <option key={s} value={s}>
-                  {t(`profile.situation.${s}` as TKey)}
-                </option>
-              ))}
-            </select>
-            {medical && <p className={note}>{t("profile.medical.note")}</p>}
-          </div>
-
           {!medical && (
             <>
               <div className="space-y-1.5">
@@ -441,12 +427,15 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className={labelClass}>{t("profile.strength")}</label>
+                <label className={labelClass} title={t("profile.strength.hint")}>
+                  {t("profile.strength")}
+                </label>
                 <div className={segmentRow}>
                   {[false, true].map((v) => (
                     <button
                       key={String(v)}
                       type="button"
+                      title={t("profile.strength.hint")}
                       onClick={() => setStrength(v)}
                       className={segment(strength === v)}
                     >
@@ -454,11 +443,20 @@ export default function ProfilePage() {
                     </button>
                   ))}
                 </div>
-                <p className={note}>{t("profile.strength.hint")}</p>
               </div>
 
-              <div className="space-y-3 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
-                <div className="text-sm font-medium">{t("profile.activity")}</div>
+              <Disclosure
+                open={activityOpen}
+                onToggle={() => setActivityOpen((v) => !v)}
+                title={t("profile.activityCalories")}
+                summary={
+                  autoCal
+                    ? plan?.autoCalories
+                      ? `${fmt(plan.autoCalories)} ${t("unit.kcal")} · ${t("profile.calMode.auto")}`
+                      : t("profile.calMode.auto")
+                    : `${caloriesNum > 0 ? fmt(caloriesNum) : "—"} ${t("unit.kcal")} · ${t("profile.calMode.manual")}`
+                }
+              >
                 <div className="space-y-1.5">
                   <label className={labelClass}>{t("profile.calc.steps")}</label>
                   <select
@@ -497,93 +495,99 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <p className="text-xs text-zinc-400">{t("profile.calc.otherHint")}</p>
-              </div>
+
+                <div className="space-y-1.5">
+                  <label className={labelClass}>{t("profile.calorieTarget")}</label>
+                  <div className={segmentRow}>
+                    <button type="button" onClick={() => setAutoCal(true)} className={segment(autoCal)}>
+                      {t("profile.calMode.auto")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (autoCal && plan?.autoCalories) setCalories(String(plan.autoCalories));
+                        setAutoCal(false);
+                      }}
+                      className={segment(!autoCal)}
+                    >
+                      {t("profile.calMode.manual")}
+                    </button>
+                  </div>
+                  {autoCal ? (
+                    <p className={note}>
+                      {plan?.autoCalories ? t("profile.autoNote2") : t("profile.autoNeed")}
+                    </p>
+                  ) : (
+                    <>
+                      <input
+                        inputMode="numeric"
+                        value={calories}
+                        onChange={(e) => setCalories(e.target.value)}
+                        className={inputClass}
+                      />
+                      <p className={note}>
+                        {plan?.autoCalories
+                          ? t("profile.manualHint", { kcal: fmt(plan.autoCalories) })
+                          : t("profile.calc.note")}{" "}
+                        <button
+                          type="button"
+                          onClick={copyPrompt}
+                          className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
+                        >
+                          <Copy size={12} strokeWidth={1.75} />
+                          {t("profile.ai.link")}
+                        </button>
+                      </p>
+                    </>
+                  )}
+                </div>
+              </Disclosure>
             </>
           )}
 
-          <div className="space-y-1.5">
-            <label className={labelClass}>{t("profile.calorieTarget")}</label>
-            {!medical && (
-              <div className={segmentRow}>
-                <button type="button" onClick={() => setAutoCal(true)} className={segment(autoCal)}>
-                  {t("profile.calMode.auto")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (autoCal && plan?.autoCalories) setCalories(String(plan.autoCalories));
-                    setAutoCal(false);
-                  }}
-                  className={segment(!autoCal)}
-                >
-                  {t("profile.calMode.manual")}
-                </button>
-              </div>
-            )}
-
-            {!medical && autoCal ? (
-              <p className="text-sm pt-1">
-                {plan?.autoCalories ? (
-                  <>
-                    <span className="font-semibold tabular-nums">
-                      {fmt(plan.autoCalories)} {t("unit.kcal")}
-                    </span>{" "}
-                    <span className={note}>{t("profile.autoNote")}</span>
-                  </>
-                ) : (
-                  <span className={note}>{t("profile.autoNeed")}</span>
-                )}
-              </p>
-            ) : (
+          <Disclosure
+            open={extraOpen || medical}
+            onToggle={() => setExtraOpen((v) => !v)}
+            title={t("profile.situation")}
+            summary={t(`profile.situation.${situation}` as TKey)}
+          >
+            <select
+              value={situation}
+              onChange={(e) => setSituation(e.target.value as Situation)}
+              className={inputClass}
+            >
+              {situations.map((s) => (
+                <option key={s} value={s}>
+                  {t(`profile.situation.${s}` as TKey)}
+                </option>
+              ))}
+            </select>
+            {medical && (
               <>
-                <input
-                  inputMode="numeric"
-                  value={calories}
-                  onChange={(e) => setCalories(e.target.value)}
-                  className={`${inputClass} ${!medical ? "mt-2" : ""}`}
-                />
-                {!medical && (
-                  <p className={note}>
-                    {plan?.autoCalories
-                      ? t("profile.manualHint", { kcal: fmt(plan.autoCalories) })
-                      : t("profile.calc.note")}{" "}
-                    <button
-                      type="button"
-                      onClick={copyPrompt}
-                      className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
-                    >
-                      <Copy size={12} strokeWidth={1.75} />
-                      {t("profile.ai.link")}
-                    </button>
-                  </p>
-                )}
+                <p className={note}>{t("profile.medical.note")}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {(
+                    [
+                      ["profile.calorieTarget", calories, setCalories],
+                      ["nutrient.protein", manualProtein, setManualProtein],
+                      ["nutrient.fat", manualFat, setManualFat],
+                      ["nutrient.carbs", manualCarbs, setManualCarbs],
+                    ] as const
+                  ).map(([label, value, set]) => (
+                    <div key={label} className="space-y-1.5">
+                      <label className={labelClass}>{t(label)}</label>
+                      <input
+                        inputMode="decimal"
+                        value={value}
+                        onChange={(e) => set(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  ))}
+                </div>
               </>
             )}
-          </div>
-
-          {medical && (
-            <div className="grid grid-cols-3 gap-3">
-              {(
-                [
-                  ["nutrient.protein", manualProtein, setManualProtein],
-                  ["nutrient.fat", manualFat, setManualFat],
-                  ["nutrient.carbs", manualCarbs, setManualCarbs],
-                ] as const
-              ).map(([label, value, set]) => (
-                <div key={label} className="space-y-1.5">
-                  <label className={labelClass}>
-                    {t(label)}, {t("unit.g")}
-                  </label>
-                  <input
-                    inputMode="decimal"
-                    value={value}
-                    onChange={(e) => set(e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          </Disclosure>
 
           {showPreview && plan && (
             <div className="rounded-lg bg-zinc-50 dark:bg-neutral-900/50 px-3 py-2.5 text-sm space-y-1.5">
@@ -632,6 +636,42 @@ export default function ProfilePage() {
           sex={sex}
         />
       </div>
+    </div>
+  );
+}
+
+function Disclosure({
+  open,
+  onToggle,
+  title,
+  summary,
+  children,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  title: string;
+  summary: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left"
+      >
+        <span className="text-sm font-medium shrink-0">{title}</span>
+        <span className="flex items-center gap-1.5 min-w-0 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="truncate">{summary}</span>
+          <ChevronDown
+            size={16}
+            strokeWidth={1.5}
+            className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </span>
+      </button>
+      {open && <div className="px-3 pb-3 space-y-3">{children}</div>}
     </div>
   );
 }

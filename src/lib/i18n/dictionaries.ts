@@ -234,6 +234,8 @@ const en = {
 
   // Profile
   "profile.title": "Profile",
+  "profile.activityCalories": "Activity and calories",
+  "profile.autoNote2": "Calculated from your data and updated when weight, goal or activity changes.",
   "terms.title": "Terms of use",
   "terms.intro": "By using Nutrition Tracker you agree to these terms. Please read them — especially the part about health.",
   "terms.whatH": "What the app is",
@@ -604,6 +606,8 @@ const de: Dict = {
   "scanner.invalid": "Ein Barcode hat 8 bis 14 Ziffern.",
 
   "profile.title": "Profil",
+  "profile.activityCalories": "Aktivität und Kalorien",
+  "profile.autoNote2": "Aus deinen Angaben berechnet und angepasst, wenn sich Gewicht, Ziel oder Aktivität ändern.",
   "terms.title": "Nutzungsbedingungen",
   "terms.intro": "Mit der Nutzung von Nutrition Tracker stimmst du diesen Bedingungen zu. Bitte lies sie — besonders den Teil zur Gesundheit.",
   "terms.whatH": "Was die App ist",
@@ -967,6 +971,8 @@ const uk: Dict = {
   "scanner.invalid": "Штрихкод має від 8 до 14 цифр.",
 
   "profile.title": "Профіль",
+  "profile.activityCalories": "Активність і калорії",
+  "profile.autoNote2": "Рахується з ваших даних і оновлюється, коли змінюються вага, мета чи активність.",
   "terms.title": "Умови використання",
   "terms.intro": "Користуючись Nutrition Tracker, ви погоджуєтеся з цими умовами. Будь ласка, прочитайте їх — особливо частину про здоров'я.",
   "terms.whatH": "Що це за застосунок",
@@ -1330,6 +1336,8 @@ const ru: Dict = {
   "scanner.invalid": "В штрихкоде от 8 до 14 цифр.",
 
   "profile.title": "Профиль",
+  "profile.activityCalories": "Активность и калории",
+  "profile.autoNote2": "Считается по вашим данным и обновляется, когда меняются вес, цель или активность.",
   "terms.title": "Условия использования",
   "terms.intro": "Пользуясь Nutrition Tracker, вы соглашаетесь с этими условиями. Пожалуйста, прочитайте их — особенно часть про здоровье.",
   "terms.whatH": "Что это за приложение",

@@ -17,8 +17,9 @@ export default function TermsGate() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const user = data.user;
+    // Local session read — no network request.
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user;
       if (user && user.user_metadata?.terms_version !== TERMS_VERSION) setNeeded(true);
     });
   }, []);
