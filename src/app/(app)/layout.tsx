@@ -8,6 +8,12 @@ export default function AppLayout({
 }) {
   return (
     <>
+      {/* iPhone: solid strip behind the status bar so content scrolls under it cleanly. */}
+      <div
+        aria-hidden
+        className="fixed top-0 inset-x-0 z-50 bg-background pointer-events-none"
+        style={{ height: "env(safe-area-inset-top)" }}
+      />
       <Header />
       <TermsGate />
       {/* Room for the bottom tab bar on phones. */}

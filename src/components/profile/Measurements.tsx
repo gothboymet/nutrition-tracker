@@ -418,17 +418,17 @@ export default function Measurements({
             {editingId ? t("meas.editTitle") : t("meas.newTitle")}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
+            <label className="space-y-1 min-w-0">
               <span className="text-xs text-zinc-500">{t("meas.date")}</span>
               <input
                 type="date"
                 value={formDate}
                 max={today}
                 onChange={(e) => setFormDate(e.target.value)}
-                className={inputClass}
+                className={`${inputClass} min-w-0 appearance-none`}
               />
             </label>
-            <label className="space-y-1">
+            <label className="space-y-1 min-w-0">
               <span className="text-xs text-zinc-500">{t("meas.weight")}</span>
               <input
                 inputMode="decimal"
@@ -442,8 +442,10 @@ export default function Measurements({
 
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-3 gap-y-2">
             {fields.map((f) => (
-              <label key={f.id} className="flex items-center justify-between gap-2">
-                <span className="text-sm text-zinc-600 dark:text-zinc-300 min-w-0">{f.name}</span>
+              <label key={f.id} className="flex items-center justify-between gap-3">
+                <span className="flex-1 min-w-0 text-sm text-zinc-600 dark:text-zinc-300 [hyphens:none] break-words">
+                  {f.name}
+                </span>
                 <span className="flex-none flex items-center gap-1">
                   <input
                     inputMode="decimal"
@@ -452,7 +454,7 @@ export default function Measurements({
                       prevForForm?.values[f.id] !== undefined ? num(prevForForm.values[f.id]) : ""
                     }
                     onChange={(e) => setFormValues({ ...formValues, [f.id]: e.target.value })}
-                    className={`${inputClass} w-20 text-right`}
+                    className={`${inputClass.replace("w-full", "")} w-20 text-right`}
                   />
                   <span className="text-xs text-zinc-400 w-5">{t("meas.cm")}</span>
                 </span>
