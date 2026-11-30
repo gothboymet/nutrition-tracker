@@ -194,7 +194,7 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
   const age = ageFromBirthYear(p.birth_year, now);
   const blocked = goalBlock({ age, situation: p.situation, weight: p.weight, height: p.height });
   const mode: Mode = blocked && p.mode === "cut" ? "maintain" : MODES.includes(p.mode) ? p.mode : "maintain";
-  const auto = autoCalories(p, mode, age);
+  const autoBase = autoCalories(p, mode, age);
   const child = age != null && age < 18;
 
   if (p.situation === "medical") {
@@ -209,7 +209,7 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
         salt_min: SALT_TARGET,
         salt_max: SALT_WARN,
       },
-      autoCalories: auto,
+      autoCalories: autoBase,
       mode,
       goalBlocked: null,
       age,
@@ -218,20 +218,34 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
     };
   }
 
-  const calories = p.auto_calories && auto ? auto : Math.round(p.calorie_target || auto || 0);
   const ref = referenceWeight(p.weight, p.height, age);
-
   const fatShare = child || p.situation !== "none" || mode === "maintain" ? 0.3 : 0.25;
-  const fat = Math.max((calories * fatShare) / 9, child ? 0 : 0.6 * ref);
-  const fiber = Math.max((14 * calories) / 1000, child ? 0 : 25);
-  let protein = proteinPerKg({ age, mode, strength: p.strength, situation: p.situation }) * ref;
-  // Strength training on a cut: 2.5 g/kg, but leave at least 130 g of carbs —
-  // on low calories (small people) protein steps down, no lower than 2.0 g/kg.
-  if (p.strength && mode === "cut" && !child) {
-    const roomForProtein = (calories - fat * 9 - fiber * 2 - 130 * 4) / 4;
-    protein = Math.max(Math.min(protein, roomForProtein), 2.0 * ref);
+  const basePerKg = proteinPerKg({ age, mode, strength: p.strength, situation: p.situation });
+
+  const macros = (calories: number) => {
+    const fat = Math.max((calories * fatShare) / 9, child ? 0 : 0.6 * ref);
+    const fiber = Math.max((14 * calories) / 1000, child ? 0 : 25);
+    let protein = basePerKg * ref;
+    // Strength training on a cut: 2.5 g/kg, but leave at least 130 g of carbs —
+    // on low calories (small people) protein steps down, no lower than 2.0 g/kg.
+    if (p.strength && mode === "cut" && !child) {
+      const roomForProtein = (calories - fat * 9 - fiber * 2 - 130 * 4) / 4;
+      protein = Math.max(Math.min(protein, roomForProtein), 2.0 * ref);
+    }
+    const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
+    return { fat, fiber, protein, carbs };
+  };
+
+  // Automatic calories on a cut: if protein, fat and fiber leave under 130 g
+  // of carbs, use a gentler deficit (never above maintenance).
+  let auto = autoBase;
+  if (auto && mode === "cut") {
+    const maintenance = autoCalories(p, "maintain", age) ?? auto;
+    while (auto < maintenance && macros(auto).carbs < 130) auto += 50;
   }
-  const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
+
+  const calories = p.auto_calories && auto ? auto : Math.round(p.calorie_target || auto || 0);
+  const { fat, fiber, protein, carbs } = macros(calories);
 
   const childSalt = age != null && age < 16;
   const salt = childSalt ? round1(SALT_TARGET * Math.min(1, calories / 2000)) : null;
