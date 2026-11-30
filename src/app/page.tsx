@@ -64,7 +64,12 @@ export default function Home() {
           <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">{t("landing.languages")}</p>
         </div>
 
-        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-center text-xs">
+        <p className="text-xs text-center text-zinc-500 dark:text-zinc-400">{t("profile.disclaimer")}</p>
+
+        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-center gap-4 text-xs">
+          <Link href="/terms" className="text-zinc-500 dark:text-zinc-400 hover:text-foreground transition">
+            {t("terms.title")}
+          </Link>
           <Link href="/privacy" className="text-zinc-500 dark:text-zinc-400 hover:text-foreground transition">
             {t("privacy.title")}
           </Link>

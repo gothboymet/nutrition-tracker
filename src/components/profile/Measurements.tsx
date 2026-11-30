@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Pencil, Plus, Ruler, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { addDays, localDateString } from "@/lib/date";
-import { calculateTargets, leanMass, navyBodyFat, Sex } from "@/lib/calculations";
+import { targetsForProfile, leanMass, navyBodyFat, Sex } from "@/lib/calculations";
 import { useI18n } from "@/lib/i18n/client";
 import MeasurementChart from "@/components/profile/MeasurementChart";
 
@@ -212,12 +212,7 @@ export default function Measurements({
       .eq("user_id", userId);
     if (pErr) throw pErr;
 
-    const targets = calculateTargets({
-      weight,
-      height: profile.height ? Number(profile.height) : null,
-      calories: Number(profile.calorie_target),
-      mode: profile.mode,
-    });
+    const targets = targetsForProfile({ ...profile, weight });
     await supabase.from("days").update(targets).eq("user_id", userId).gte("date", today);
     onWeightSaved?.(weight);
   };

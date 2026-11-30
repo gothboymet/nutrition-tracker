@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { calculateTargets } from "@/lib/calculations";
+import { targetsForProfile } from "@/lib/calculations";
 import { addDays, formatDateLabel, localDateString } from "@/lib/date";
 import { useRouter } from "next/navigation";
 import CalorieCircle from "@/components/ui/CalorieCircle";
@@ -133,12 +133,7 @@ const loadDay = async () => {
   let existingDay: Day | null = foundDay;
 
   if (!existingDay) {
-    const targets = calculateTargets({
-      weight: Number(profile.weight),
-      height: profile.height ? Number(profile.height) : null,
-      calories: Number(profile.calorie_target),
-      mode: profile.mode,
-    });
+    const targets = targetsForProfile(profile);
 
     const { data: newDay, error: insertError } = await supabase
       .from("days")

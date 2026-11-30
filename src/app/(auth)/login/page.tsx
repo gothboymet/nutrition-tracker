@@ -231,7 +231,10 @@ export default function LoginPage() {
 
         </div>
 
-        <p className="text-center text-xs">
+        <p className="text-center text-xs flex justify-center gap-4">
+          <a href="/terms" className="text-zinc-500 dark:text-zinc-400 hover:text-foreground transition">
+            {t("auth.terms")}
+          </a>
           <a href="/privacy" className="text-zinc-500 dark:text-zinc-400 hover:text-foreground transition">
             {t("auth.privacy")}
           </a>

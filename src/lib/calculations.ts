@@ -1,80 +1,48 @@
-// Daily targets from weight, height, calories and mode.
+// Daily targets — what the app suggests a person eats.
 //
-// Protein: grams per kg of "reference weight" by mode.
-// Fat:     a share of calories by mode, but at least 0.6 g per kg of
-//          reference weight (needed for hormones on very low calories).
-// Fiber:   14 g per 1000 kcal.
-// Carbs:   whatever calories are left. Food labels count fiber as 2 kcal/g,
-//          so fiber calories are subtracted too — otherwise the carb target
-//          can never be met while hitting the calorie target.
-// Salt:    5–7 g a day is fine (people who train lose salt with sweat);
-//          above 7 g is shown as too much.
+// Sources (healthy people; illness → the doctor sets the numbers):
+// - Protein: US Dietary Reference Intakes (children 0.95 g/kg at 4–13,
+//   0.85 at 14–17, adults 0.8, pregnancy 1.1, lactation 1.3); ESPEN for
+//   older adults (≥ 1.0–1.2); ≥ 1.2 g/kg to keep muscle while losing weight,
+//   more from 50 and 65; ISSN for strength training (1.4–2.0, more in a
+//   calorie deficit).
+// - Fat: 25–35 % of energy for children 4–18, 20–35 % for adults; at least
+//   0.6 g/kg for adults so very low calories don't starve hormones.
+// - Fiber: 14 g per 1000 kcal; adults at least 25 g (EFSA).
+// - Carbs: what is left; under 130 g a day is flagged (DRI minimum).
+// - Salt: adults aim for 5 g (WHO), up to 7 g is fine for people who sweat;
+//   children (under 16) scaled down by their energy needs.
+// - Calories: adults Mifflin–St Jeor × steps + training; children the IOM
+//   EER equations. Losing weight: −20 %, but no faster than ~1 % of body
+//   weight a week and never below BMR / 1500 (men) / 1200 (women).
+//   Gaining +10 %. Pregnancy +0 / +340 / +452 kcal by trimester.
+//   No weight loss for children, in pregnancy or breastfeeding, or when
+//   underweight (BMI < 18.5).
 //
-// Reference weight: real weight, but for BMI above 25 the weight a BMI of 25
-// would give at this height, so protein isn't inflated by excess fat.
+// Protein is counted per kg of "reference weight": real weight, but for
+// adults with BMI above 25 the weight a BMI of 25 would give at this height,
+// so protein isn't inflated by body fat.
 
 export type Mode = "cut" | "maintain" | "bulk";
-
 export const MODES: Mode[] = ["cut", "maintain", "bulk"];
 
-const PROTEIN_PER_KG: Record<Mode, number> = { cut: 2.2, maintain: 2.0, bulk: 2.0 };
-const FAT_SHARE: Record<Mode, number> = { cut: 0.25, maintain: 0.3, bulk: 0.25 };
-const FAT_MIN_PER_KG = 0.6;
-const FIBER_PER_1000_KCAL = 14;
-export const SALT_TARGET = 5;
-export const SALT_WARN = 7;
+export type Sex = "male" | "female";
 
-export const referenceWeight = (weight: number, height?: number | null) => {
-  if (!height || height <= 0) return weight;
-  const m = height / 100;
-  return Math.min(weight, 25 * m * m);
-};
-
-const round1 = (n: number) => Math.round(n * 10) / 10;
-
-export function calculateTargets({
-  weight,
-  height,
-  calories,
-  mode,
-}: {
-  weight: number;
-  height?: number | null;
-  calories: number;
-  mode: Mode;
-}) {
-  const safeMode: Mode = MODES.includes(mode) ? mode : "maintain";
-  const ref = referenceWeight(weight, height);
-
-  const protein = PROTEIN_PER_KG[safeMode] * ref;
-  const fat = Math.max((calories * FAT_SHARE[safeMode]) / 9, FAT_MIN_PER_KG * ref);
-  const fiber = (FIBER_PER_1000_KCAL * calories) / 1000;
-  const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
-
-  return {
-    calorie_target: Math.round(calories),
-    protein_target: round1(protein),
-    fat_target: round1(fat),
-    carb_target: round1(carbs),
-    fiber_target: round1(fiber),
-    salt_min: SALT_TARGET,
-    salt_max: SALT_WARN,
-  };
-}
-
-// ---- Calorie calculator (nothing here is stored) ----
-
-export type CalcInput = {
-  sex: "male" | "female";
-  age: number;
-  height: number;
-  weight: number;
-  /** Multiplier from average daily steps. */
-  stepsFactor: number;
-  strengthMinutesPerWeek: number;
-  otherMinutesPerWeek: number;
-  mode: Mode;
-};
+export type Situation =
+  | "none"
+  | "pregnant1"
+  | "pregnant2"
+  | "pregnant3"
+  | "lactating"
+  | "medical";
+export const SITUATIONS: Situation[] = [
+  "none",
+  "pregnant1",
+  "pregnant2",
+  "pregnant3",
+  "lactating",
+  "medical",
+];
 
 export const STEP_LEVELS = [
   { factor: 1.2, label: "< 5 000" },
@@ -84,31 +52,233 @@ export const STEP_LEVELS = [
   { factor: 1.6, label: "> 12 500" },
 ];
 
-const GOAL_ADJUST: Record<Mode, number> = { cut: -0.2, maintain: 0, bulk: 0.1 };
+export const MIN_AGE = 4;
+export const SALT_TARGET = 5;
+export const SALT_WARN = 7;
 
-/** Mifflin–St Jeor BMR × steps factor + training, adjusted for the goal. */
-export function estimateCalories(i: CalcInput): number | null {
-  if (!(i.age > 0 && i.height > 0 && i.weight > 0)) return null;
-  const bmr =
-    10 * i.weight + 6.25 * i.height - 5 * i.age + (i.sex === "male" ? 5 : -161);
+export type ProfileInput = {
+  sex: Sex | null;
+  birth_year: number | null;
+  height: number | null;
+  weight: number;
+  mode: Mode;
+  strength: boolean;
+  situation: Situation;
+  steps_factor: number;
+  strength_minutes: number;
+  other_minutes: number;
+  auto_calories: boolean;
+  /** The typed number, used when auto_calories is off. */
+  calorie_target: number;
+  manual_protein: number | null;
+  manual_fat: number | null;
+  manual_carbs: number | null;
+};
+
+export type Targets = {
+  calorie_target: number;
+  protein_target: number;
+  fat_target: number;
+  carb_target: number;
+  fiber_target: number;
+  salt_min: number;
+  salt_max: number;
+};
+
+export type GoalBlock = "child" | "pregnancy" | "underweight" | null;
+
+export type Plan = {
+  targets: Targets;
+  /** Calories from the formulas (null if data is missing). */
+  autoCalories: number | null;
+  /** Mode actually used (weight loss can be switched off, see GoalBlock). */
+  mode: Mode;
+  goalBlocked: GoalBlock;
+  age: number | null;
+  lowCarbs: boolean;
+  suggestStrength: boolean;
+};
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export const ageFromBirthYear = (birthYear: number | null, now = new Date()) =>
+  birthYear && birthYear > 1900 ? now.getFullYear() - birthYear : null;
+
+export const referenceWeight = (weight: number, height?: number | null, age?: number | null) => {
+  if (!height || height <= 0 || (age != null && age < 18)) return weight;
+  const m = height / 100;
+  return Math.min(weight, 25 * m * m);
+};
+
+export const isPregnant = (s: Situation) =>
+  s === "pregnant1" || s === "pregnant2" || s === "pregnant3";
+
+/** Weight loss isn't offered for children, in pregnancy/breastfeeding or when underweight. */
+export function goalBlock(p: {
+  age: number | null;
+  situation: Situation;
+  weight: number;
+  height: number | null;
+}): GoalBlock {
+  if (p.age != null && p.age < 18) return "child";
+  if (isPregnant(p.situation) || p.situation === "lactating") return "pregnancy";
+  if (p.height && p.height > 0 && p.weight / (p.height / 100) ** 2 < 18.5) return "underweight";
+  return null;
+}
+
+export function proteinPerKg(p: {
+  age: number | null;
+  mode: Mode;
+  strength: boolean;
+  situation: Situation;
+}): number {
+  if (isPregnant(p.situation)) return 1.1;
+  if (p.situation === "lactating") return 1.3;
+  const age = p.age ?? 30;
+  if (age < 14) return 0.95;
+  if (age < 18) return 0.85;
+  if (p.strength) return { cut: 2.0, maintain: 1.6, bulk: 1.8 }[p.mode];
+  if (p.mode === "cut") return age >= 65 ? 1.5 : age >= 50 ? 1.4 : 1.2;
+  return age >= 65 ? 1.1 : 1.0;
+}
+
+const bmrOf = (sex: Sex, age: number, height: number, weight: number) =>
+  10 * weight + 6.25 * height - 5 * age + (sex === "male" ? 5 : -161);
+
+// Children's physical-activity coefficients (IOM), from the steps level.
+const CHILD_PA: Record<Sex, number[]> = {
+  male: [1.0, 1.13, 1.26, 1.26, 1.42],
+  female: [1.0, 1.16, 1.31, 1.31, 1.56],
+};
+
+/** Calories from the formulas; null when sex, age or height is missing. */
+export function autoCalories(p: ProfileInput, mode: Mode, age: number | null): number | null {
+  if (!p.sex || age == null || age < MIN_AGE || !p.height || !(p.weight > 0)) return null;
   // Net extra kcal per minute above rest, per kg: strength ≈ 0.06, other sport ≈ 0.09.
   const training =
-    (0.06 * i.weight * Math.max(0, i.strengthMinutesPerWeek) +
-      0.09 * i.weight * Math.max(0, i.otherMinutesPerWeek)) /
+    (0.06 * p.weight * Math.max(0, p.strength_minutes) +
+      0.09 * p.weight * Math.max(0, p.other_minutes)) /
     7;
-  const tdee = bmr * Math.min(1.9, i.stepsFactor) + training;
-  const goal = tdee * (1 + GOAL_ADJUST[i.mode]);
-  const floor = Math.max(bmr, i.sex === "male" ? 1500 : 1200);
-  return Math.round(Math.max(goal, floor) / 50) * 50;
+
+  if (age < 18) {
+    const level = Math.max(0, STEP_LEVELS.findIndex((l) => l.factor >= p.steps_factor - 0.001));
+    const pa = CHILD_PA[p.sex][level];
+    const h = p.height / 100;
+    const growth = age < 9 ? 20 : 25;
+    const eer =
+      p.sex === "male"
+        ? 88.5 - 61.9 * age + pa * (26.7 * p.weight + 903 * h) + growth
+        : 135.3 - 30.8 * age + pa * (10 * p.weight + 934 * h) + growth;
+    return Math.round((eer + training) / 50) * 50;
+  }
+
+  const bmr = bmrOf(p.sex, age, p.height, p.weight);
+  const tdee = bmr * Math.min(1.9, p.steps_factor) + training;
+
+  let kcal = tdee;
+  if (mode === "cut") {
+    // −20 %, but no more than ~1 % of body weight a week (7700 kcal per kg of fat).
+    kcal = tdee - Math.min(0.2 * tdee, (0.01 * p.weight * 7700) / 7);
+    kcal = Math.max(kcal, bmr, p.sex === "male" ? 1500 : 1200);
+  } else if (mode === "bulk") {
+    kcal = tdee * 1.1;
+  }
+  if (p.situation === "pregnant2") kcal += 340;
+  if (p.situation === "pregnant3") kcal += 452;
+  return Math.round(kcal / 50) * 50;
 }
+
+export function planFor(p: ProfileInput, now = new Date()): Plan {
+  const age = ageFromBirthYear(p.birth_year, now);
+  const blocked = goalBlock({ age, situation: p.situation, weight: p.weight, height: p.height });
+  const mode: Mode = blocked && p.mode === "cut" ? "maintain" : MODES.includes(p.mode) ? p.mode : "maintain";
+  const auto = autoCalories(p, mode, age);
+  const child = age != null && age < 18;
+
+  if (p.situation === "medical") {
+    const calories = Math.round(p.calorie_target || 0);
+    return {
+      targets: {
+        calorie_target: calories,
+        protein_target: round1(p.manual_protein ?? 0),
+        fat_target: round1(p.manual_fat ?? 0),
+        carb_target: round1(p.manual_carbs ?? 0),
+        fiber_target: round1((14 * calories) / 1000),
+        salt_min: SALT_TARGET,
+        salt_max: SALT_WARN,
+      },
+      autoCalories: auto,
+      mode,
+      goalBlocked: null,
+      age,
+      lowCarbs: false,
+      suggestStrength: false,
+    };
+  }
+
+  const calories = p.auto_calories && auto ? auto : Math.round(p.calorie_target || auto || 0);
+  const ref = referenceWeight(p.weight, p.height, age);
+
+  const protein = proteinPerKg({ age, mode, strength: p.strength, situation: p.situation }) * ref;
+  const fatShare = child || p.situation !== "none" || mode === "maintain" ? 0.3 : 0.25;
+  const fat = Math.max((calories * fatShare) / 9, child ? 0 : 0.6 * ref);
+  const fiber = Math.max((14 * calories) / 1000, child ? 0 : 25);
+  const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
+
+  const childSalt = age != null && age < 16;
+  const salt = childSalt ? round1(SALT_TARGET * Math.min(1, calories / 2000)) : null;
+
+  return {
+    targets: {
+      calorie_target: calories,
+      protein_target: round1(protein),
+      fat_target: round1(fat),
+      carb_target: round1(carbs),
+      fiber_target: round1(fiber),
+      salt_min: salt ?? SALT_TARGET,
+      salt_max: salt ?? SALT_WARN,
+    },
+    autoCalories: auto,
+    mode,
+    goalBlocked: blocked,
+    age,
+    lowCarbs: calories > 0 && carbs < 130,
+    suggestStrength: mode === "cut" && !p.strength && !child,
+  };
+}
+
+/** Build the plan input from a profiles row (old rows lack the new columns). */
+export function profileInput(row: Record<string, unknown>): ProfileInput {
+  const n = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+  const mode = row.mode as Mode;
+  const situation = row.situation as Situation;
+  return {
+    sex: row.sex === "male" || row.sex === "female" ? row.sex : null,
+    birth_year: n(row.birth_year),
+    height: n(row.height),
+    weight: Number(row.weight),
+    mode: MODES.includes(mode) ? mode : "maintain",
+    strength: Boolean(row.strength),
+    situation: SITUATIONS.includes(situation) ? situation : "none",
+    steps_factor: n(row.steps_factor) ?? 1.3,
+    strength_minutes: n(row.strength_minutes) ?? 0,
+    other_minutes: n(row.other_minutes) ?? 0,
+    auto_calories: Boolean(row.auto_calories),
+    calorie_target: Number(row.calorie_target) || 0,
+    manual_protein: n(row.manual_protein),
+    manual_fat: n(row.manual_fat),
+    manual_carbs: n(row.manual_carbs),
+  };
+}
+
+export const targetsForProfile = (row: Record<string, unknown>) =>
+  planFor(profileInput(row)).targets;
 
 // ---- Body composition estimate (US Navy circumference method) ----
 //
 // Men: neck + belly at the navel + height. Women: also hips (widest point of
 // the glutes). Accurate to roughly ±3–4 % body fat, but consistent enough to
 // show the trend when measurements are taken the same way each time.
-
-export type Sex = "male" | "female";
 
 export function navyBodyFat({
   sex,

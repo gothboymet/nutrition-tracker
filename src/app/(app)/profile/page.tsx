@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Calculator, ChevronDown, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import {
-  calculateTargets,
-  estimateCalories,
+  isPregnant,
+  MIN_AGE,
   Mode,
   MODES,
+  planFor,
+  ProfileInput,
   Sex,
+  Situation,
+  SITUATIONS,
   STEP_LEVELS,
 } from "@/lib/calculations";
 import { localDateString } from "@/lib/date";
@@ -60,24 +65,27 @@ export default function ProfilePage() {
   const router = useRouter();
   const { t, locale } = useI18n();
 
+  const [sex, setSex] = useState<Sex | null>(null);
+  const [birthYear, setBirthYear] = useState("");
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
+  const [mode, setMode] = useState<Mode>("maintain");
+  const [strength, setStrength] = useState(false);
+  const [situation, setSituation] = useState<Situation>("none");
+  const [stepsFactor, setStepsFactor] = useState(1.3);
+  const [strengthMin, setStrengthMin] = useState("");
+  const [otherMin, setOtherMin] = useState("");
+  // New profiles get automatic calories; old ones keep the number they typed.
+  const [autoCal, setAutoCal] = useState(true);
   const [calories, setCalories] = useState("");
-  const [mode, setMode] = useState<Mode>("cut");
-  const [sex, setSex] = useState<Sex | null>(null);
+  const [manualProtein, setManualProtein] = useState("");
+  const [manualFat, setManualFat] = useState("");
+  const [manualCarbs, setManualCarbs] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  // Calorie calculator — these values are never saved.
-  const [calcOpen, setCalcOpen] = useState(false);
-  const [age, setAge] = useState("");
-  const [stepsFactor, setStepsFactor] = useState(1.4);
-  const [strengthMin, setStrengthMin] = useState("");
-  const [otherMin, setOtherMin] = useState("");
-  const [flash, setFlash] = useState(false);
-  const caloriesRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -94,11 +102,22 @@ export default function ProfilePage() {
         .maybeSingle();
 
       if (data) {
-        setWeight(String(data.weight));
-        setHeight(data.height ? String(data.height) : "");
-        setCalories(String(data.calorie_target));
-        if (MODES.includes(data.mode)) setMode(data.mode);
+        const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
         if (data.sex === "male" || data.sex === "female") setSex(data.sex);
+        setBirthYear(str(data.birth_year));
+        setWeight(str(data.weight));
+        setHeight(str(data.height));
+        if (MODES.includes(data.mode)) setMode(data.mode);
+        setStrength(Boolean(data.strength));
+        if (SITUATIONS.includes(data.situation)) setSituation(data.situation);
+        if (data.steps_factor) setStepsFactor(Number(data.steps_factor));
+        setStrengthMin(data.strength_minutes ? String(data.strength_minutes) : "");
+        setOtherMin(data.other_minutes ? String(data.other_minutes) : "");
+        setAutoCal(Boolean(data.auto_calories));
+        setCalories(str(data.calorie_target));
+        setManualProtein(str(data.manual_protein));
+        setManualFat(str(data.manual_fat));
+        setManualCarbs(str(data.manual_carbs));
       }
 
       setLoading(false);
@@ -109,41 +128,35 @@ export default function ProfilePage() {
 
   const weightNum = num(weight);
   const heightNum = num(height);
+  const yearNum = num(birthYear);
   const caloriesNum = num(calories);
+  const medical = situation === "medical";
 
-  const preview = useMemo(
-    () =>
-      weightNum > 0 && caloriesNum > 0
-        ? calculateTargets({
-            weight: weightNum,
-            height: heightNum > 0 ? heightNum : null,
-            calories: caloriesNum,
-            mode,
-          })
-        : null,
-    [weightNum, heightNum, caloriesNum, mode]
+  const input: ProfileInput = {
+    sex,
+    birth_year: yearNum > 1900 ? yearNum : null,
+    height: heightNum > 0 ? heightNum : null,
+    weight: weightNum > 0 ? weightNum : 0,
+    mode,
+    strength,
+    situation,
+    steps_factor: stepsFactor,
+    strength_minutes: Math.max(0, Math.round(num(strengthMin) || 0)),
+    other_minutes: Math.max(0, Math.round(num(otherMin) || 0)),
+    auto_calories: autoCal && !medical,
+    calorie_target: caloriesNum > 0 ? caloriesNum : 0,
+    manual_protein: num(manualProtein) >= 0 && manualProtein !== "" ? num(manualProtein) : null,
+    manual_fat: num(manualFat) >= 0 && manualFat !== "" ? num(manualFat) : null,
+    manual_carbs: num(manualCarbs) >= 0 && manualCarbs !== "" ? num(manualCarbs) : null,
+  };
+
+  const plan = useMemo(
+    () => (weightNum > 0 ? planFor(input) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [JSON.stringify(input)]
   );
 
-  const estimate = sex && estimateCalories({
-    sex,
-    age: num(age),
-    height: heightNum,
-    weight: weightNum,
-    stepsFactor,
-    strengthMinutesPerWeek: num(strengthMin) || 0,
-    otherMinutesPerWeek: num(otherMin) || 0,
-    mode,
-  });
-
-  const applyEstimate = () => {
-    if (!estimate) return;
-    setCalories(String(estimate));
-    setCalcOpen(false);
-    setMessage(t("profile.calc.applied"));
-    setFlash(true);
-    setTimeout(() => setFlash(false), 1500);
-    caloriesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
+  const showPreview = plan && plan.targets.calorie_target > 0;
 
   const copyPrompt = async () => {
     try {
@@ -155,16 +168,33 @@ export default function ProfilePage() {
   };
 
   const handleSave = async () => {
-    if (!(weightNum > 0) || !(caloriesNum > 0)) {
-      alert(t("profile.positive"));
-      return;
-    }
     if (!sex) {
       alert(t("profile.sexRequired"));
       return;
     }
-    if (!(heightNum >= 100 && heightNum <= 250)) {
+    const age = new Date().getFullYear() - yearNum;
+    if (!(yearNum > 1900 && age >= MIN_AGE && age <= 110)) {
+      alert(t("profile.birthYearInvalid"));
+      return;
+    }
+    if (!(weightNum > 0)) {
+      alert(t("profile.positive"));
+      return;
+    }
+    if (!(heightNum >= 90 && heightNum <= 250)) {
       alert(t("profile.heightInvalid"));
+      return;
+    }
+    if (medical && !(caloriesNum > 0 && input.manual_protein != null && input.manual_fat != null && input.manual_carbs != null)) {
+      alert(t("profile.medical.required"));
+      return;
+    }
+    if (!medical && !autoCal && !(caloriesNum > 0)) {
+      alert(t("profile.positive"));
+      return;
+    }
+    if (!plan || !(plan.targets.calorie_target > 0)) {
+      alert(t("profile.autoNeed"));
       return;
     }
 
@@ -180,11 +210,21 @@ export default function ProfilePage() {
     const userId = userData.user.id;
 
     const profileValues = {
+      sex,
+      birth_year: yearNum,
       weight: weightNum,
       height: heightNum,
-      sex,
-      calorie_target: Math.round(caloriesNum),
       mode,
+      strength,
+      situation,
+      steps_factor: stepsFactor,
+      strength_minutes: input.strength_minutes,
+      other_minutes: input.other_minutes,
+      auto_calories: input.auto_calories,
+      calorie_target: Math.round(plan.targets.calorie_target),
+      manual_protein: medical ? input.manual_protein : null,
+      manual_fat: medical ? input.manual_fat : null,
+      manual_carbs: medical ? input.manual_carbs : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -210,18 +250,13 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!medical && !autoCal) setCalories(String(Math.round(plan.targets.calorie_target)));
+
     // New targets for today and future days. Past days keep the targets
     // they were eaten against.
-    const newTargets = calculateTargets({
-      weight: weightNum,
-      height: heightNum,
-      calories: caloriesNum,
-      mode,
-    });
-
     const { error: daysError } = await supabase
       .from("days")
-      .update(newTargets)
+      .update(plan.targets)
       .eq("user_id", userId)
       .gte("date", localDateString());
 
@@ -295,6 +330,19 @@ export default function ProfilePage() {
 
   const fmt = (n: number) => Math.round(n).toLocaleString(locale);
 
+  const segment = (active: boolean, disabled = false) =>
+    `flex-1 min-w-0 px-1 py-2 text-sm truncate transition ${
+      active
+        ? "bg-zinc-200 dark:bg-neutral-800 text-black dark:text-white font-medium"
+        : "bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-neutral-900"
+    } ${disabled ? "opacity-40 cursor-not-allowed hover:bg-transparent" : ""}`;
+  const segmentRow =
+    "flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700";
+  const note = "text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed";
+  const warn = "text-xs text-amber-700 dark:text-amber-400 leading-relaxed";
+
+  const situations = SITUATIONS.filter((s) => sex === "female" || !(isPregnant(s) || s === "lactating"));
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
@@ -303,17 +351,16 @@ export default function ProfilePage() {
 
           <div className="space-y-1.5">
             <label className={labelClass}>{t("profile.calc.sex")}</label>
-            <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
+            <div className={segmentRow}>
               {(["male", "female"] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setSex(s)}
-                  className={`flex-1 py-2 text-sm transition ${
-                    sex === s
-                      ? "bg-zinc-200 dark:bg-neutral-800 text-black dark:text-white font-medium"
-                      : "bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-neutral-900"
-                  }`}
+                  onClick={() => {
+                    setSex(s);
+                    if (s === "male" && (isPregnant(situation) || situation === "lactating")) setSituation("none");
+                  }}
+                  className={segment(sex === s)}
                 >
                   {t(s === "male" ? "profile.sex.male" : "profile.sex.female")}
                 </button>
@@ -321,7 +368,17 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <label className={labelClass}>{t("profile.birthYear")}</label>
+              <input
+                inputMode="numeric"
+                value={birthYear}
+                placeholder="1990"
+                onChange={(e) => setBirthYear(e.target.value.replace(/[^\d]/g, "").slice(0, 4))}
+                className={inputClass}
+              />
+            </div>
             <div className="space-y-1.5">
               <label className={labelClass}>{t("profile.weight")}</label>
               <input
@@ -343,126 +400,153 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className={labelClass}>{t("profile.mode")}</label>
-            <div className="flex rounded-lg border border-zinc-300 dark:border-zinc-700 overflow-hidden divide-x divide-zinc-300 dark:divide-zinc-700">
-              {MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMode(m)}
-                  className={`flex-1 min-w-0 px-1 py-2 text-sm truncate transition ${
-                    mode === m
-                      ? "bg-zinc-200 dark:bg-neutral-800 text-black dark:text-white font-medium"
-                      : "bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-neutral-900"
-                  }`}
-                >
-                  {t(`profile.mode.${m}` as TKey)}
-                </button>
+            <label className={labelClass}>{t("profile.situation")}</label>
+            <select
+              value={situation}
+              onChange={(e) => setSituation(e.target.value as Situation)}
+              className={inputClass}
+            >
+              {situations.map((s) => (
+                <option key={s} value={s}>
+                  {t(`profile.situation.${s}` as TKey)}
+                </option>
               ))}
-            </div>
+            </select>
+            {medical && <p className={note}>{t("profile.medical.note")}</p>}
           </div>
+
+          {!medical && (
+            <>
+              <div className="space-y-1.5">
+                <label className={labelClass}>{t("profile.mode")}</label>
+                <div className={segmentRow}>
+                  {MODES.map((m) => {
+                    const disabled = m === "cut" && !!plan?.goalBlocked;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setMode(m)}
+                        className={segment((plan?.mode ?? mode) === m, disabled)}
+                      >
+                        {t(`profile.mode.${m}` as TKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {plan?.goalBlocked && (
+                  <p className={note}>{t(`profile.block.${plan.goalBlocked}` as TKey)}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={labelClass}>{t("profile.strength")}</label>
+                <div className={segmentRow}>
+                  {[false, true].map((v) => (
+                    <button
+                      key={String(v)}
+                      type="button"
+                      onClick={() => setStrength(v)}
+                      className={segment(strength === v)}
+                    >
+                      {t(v ? "profile.strength.yes" : "profile.strength.no")}
+                    </button>
+                  ))}
+                </div>
+                <p className={note}>{t("profile.strength.hint")}</p>
+              </div>
+
+              <div className="space-y-3 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
+                <div className="text-sm font-medium">{t("profile.activity")}</div>
+                <div className="space-y-1.5">
+                  <label className={labelClass}>{t("profile.calc.steps")}</label>
+                  <select
+                    value={stepsFactor}
+                    onChange={(e) => setStepsFactor(Number(e.target.value))}
+                    className={inputClass}
+                  >
+                    {STEP_LEVELS.map((l) => (
+                      <option key={l.factor} value={l.factor}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-zinc-400">{t("profile.calc.stepsHint")}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>{t("profile.calc.strength")}</label>
+                    <input
+                      inputMode="numeric"
+                      value={strengthMin}
+                      placeholder="0"
+                      onChange={(e) => setStrengthMin(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>{t("profile.calc.other")}</label>
+                    <input
+                      inputMode="numeric"
+                      value={otherMin}
+                      placeholder="0"
+                      onChange={(e) => setOtherMin(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-zinc-400">{t("profile.calc.otherHint")}</p>
+              </div>
+            </>
+          )}
 
           <div className="space-y-1.5">
             <label className={labelClass}>{t("profile.calorieTarget")}</label>
-            <input
-              ref={caloriesRef}
-              inputMode="numeric"
-              value={calories}
-              onChange={(e) => setCalories(e.target.value)}
-              className={`${inputClass} ${flash ? "ring-2 ring-emerald-500" : ""}`}
-            />
+            {!medical && (
+              <div className={segmentRow}>
+                <button type="button" onClick={() => setAutoCal(true)} className={segment(autoCal)}>
+                  {t("profile.calMode.auto")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (autoCal && plan?.autoCalories) setCalories(String(plan.autoCalories));
+                    setAutoCal(false);
+                  }}
+                  className={segment(!autoCal)}
+                >
+                  {t("profile.calMode.manual")}
+                </button>
+              </div>
+            )}
 
-            <button
-              type="button"
-              onClick={() => setCalcOpen((v) => !v)}
-              aria-expanded={calcOpen}
-              className="w-full mt-2 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-neutral-900 transition"
-            >
-              <Calculator size={16} strokeWidth={1.5} />
-              {t("profile.calc.open")}
-              <ChevronDown
-                size={16}
-                strokeWidth={1.5}
-                className={`transition-transform ${calcOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            <div
-              className={`grid transition-[grid-template-rows] duration-300 ${
-                calcOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-              }`}
-            >
-              <div className="overflow-hidden" inert={!calcOpen}>
-                <div className="mt-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-neutral-900/50 p-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className={labelClass}>{t("profile.calc.age")}</label>
-                      <input
-                        inputMode="numeric"
-                        value={age}
-                        onChange={(e) => setAge(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className={labelClass}>{t("profile.calc.steps")}</label>
-                    <select
-                      value={stepsFactor}
-                      onChange={(e) => setStepsFactor(Number(e.target.value))}
-                      className={inputClass}
-                    >
-                      {STEP_LEVELS.map((l) => (
-                        <option key={l.factor} value={l.factor}>
-                          {l.label}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-zinc-400">{t("profile.calc.stepsHint")}</p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className={labelClass}>{t("profile.calc.strength")}</label>
-                      <input
-                        inputMode="numeric"
-                        value={strengthMin}
-                        placeholder="0"
-                        onChange={(e) => setStrengthMin(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className={labelClass}>{t("profile.calc.other")}</label>
-                      <input
-                        inputMode="numeric"
-                        value={otherMin}
-                        placeholder="0"
-                        onChange={(e) => setOtherMin(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-zinc-400 -mt-2">{t("profile.calc.otherHint")}</p>
-
-                  {!estimate && (
-                    <p className="text-xs text-zinc-500">{t("profile.calc.needData")}</p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={applyEstimate}
-                    disabled={!estimate}
-                    className="w-full py-2.5 rounded-lg text-sm font-medium bg-foreground text-background hover:opacity-90 transition disabled:opacity-40"
-                  >
-                    {estimate
-                      ? t("profile.calc.apply", { kcal: fmt(estimate) })
-                      : t("profile.calc.applyEmpty")}
-                  </button>
-
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                    {t("profile.calc.note")}{" "}
+            {!medical && autoCal ? (
+              <p className="text-sm pt-1">
+                {plan?.autoCalories ? (
+                  <>
+                    <span className="font-semibold tabular-nums">
+                      {fmt(plan.autoCalories)} {t("unit.kcal")}
+                    </span>{" "}
+                    <span className={note}>{t("profile.autoNote")}</span>
+                  </>
+                ) : (
+                  <span className={note}>{t("profile.autoNeed")}</span>
+                )}
+              </p>
+            ) : (
+              <>
+                <input
+                  inputMode="numeric"
+                  value={calories}
+                  onChange={(e) => setCalories(e.target.value)}
+                  className={`${inputClass} ${!medical ? "mt-2" : ""}`}
+                />
+                {!medical && (
+                  <p className={note}>
+                    {plan?.autoCalories
+                      ? t("profile.manualHint", { kcal: fmt(plan.autoCalories) })
+                      : t("profile.calc.note")}{" "}
                     <button
                       type="button"
                       onClick={copyPrompt}
@@ -472,21 +556,55 @@ export default function ProfilePage() {
                       {t("profile.ai.link")}
                     </button>
                   </p>
-                </div>
-              </div>
-            </div>
+                )}
+              </>
+            )}
           </div>
 
-          {preview && (
-            <div className="rounded-lg bg-zinc-50 dark:bg-neutral-900/50 px-3 py-2.5 text-sm">
-              <div className={labelClass}>{t("profile.preview")}</div>
-              <div className="mt-0.5 font-medium tabular-nums">
-                {t("nutrient.protein")} {fmt(preview.protein_target)} {t("unit.g")} ·{" "}
-                {t("nutrient.fat")} {fmt(preview.fat_target)} {t("unit.g")} ·{" "}
-                {t("nutrient.carbs")} {fmt(preview.carb_target)} {t("unit.g")}
-              </div>
+          {medical && (
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["nutrient.protein", manualProtein, setManualProtein],
+                  ["nutrient.fat", manualFat, setManualFat],
+                  ["nutrient.carbs", manualCarbs, setManualCarbs],
+                ] as const
+              ).map(([label, value, set]) => (
+                <div key={label} className="space-y-1.5">
+                  <label className={labelClass}>
+                    {t(label)}, {t("unit.g")}
+                  </label>
+                  <input
+                    inputMode="decimal"
+                    value={value}
+                    onChange={(e) => set(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              ))}
             </div>
           )}
+
+          {showPreview && plan && (
+            <div className="rounded-lg bg-zinc-50 dark:bg-neutral-900/50 px-3 py-2.5 text-sm space-y-1.5">
+              <div className={labelClass}>{t("profile.preview")}</div>
+              <div className="font-medium tabular-nums">
+                {fmt(plan.targets.calorie_target)} {t("unit.kcal")} · {t("nutrient.protein")}{" "}
+                {fmt(plan.targets.protein_target)} {t("unit.g")} · {t("nutrient.fat")}{" "}
+                {fmt(plan.targets.fat_target)} {t("unit.g")} · {t("nutrient.carbs")}{" "}
+                {fmt(plan.targets.carb_target)} {t("unit.g")}
+              </div>
+              {plan.lowCarbs && <p className={warn}>{t("profile.lowCarbs")}</p>}
+              {plan.suggestStrength && <p className={note}>{t("profile.suggestStrength")}</p>}
+            </div>
+          )}
+
+          <p className={note}>
+            {t("profile.disclaimer")}{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+              {t("terms.title")}
+            </Link>
+          </p>
 
           {message && (
             <p className="text-sm text-emerald-600 dark:text-emerald-400">{message}</p>
