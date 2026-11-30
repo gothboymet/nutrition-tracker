@@ -55,6 +55,8 @@ export const STEP_LEVELS = [
 ];
 
 export const MIN_AGE = 4;
+// The DRI minimum is 130 g of carbs; a few grams short is not worth a warning.
+const CARBS_FLAG = 125;
 export const SALT_TARGET = 5;
 export const SALT_WARN = 7;
 
@@ -226,22 +228,26 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
     const fat = Math.max((calories * fatShare) / 9, child ? 0 : 0.6 * ref);
     const fiber = Math.max((14 * calories) / 1000, child ? 0 : 25);
     let protein = basePerKg * ref;
-    // Strength training on a cut: 2.5 g/kg, but leave at least 130 g of carbs —
-    // on low calories (small people) protein steps down, no lower than 2.0 g/kg.
-    if (p.strength && mode === "cut" && !child) {
+    // Losing weight on low calories: if at least 130 g of carbs don't fit,
+    // protein steps down — with strength training to no less than 2.0 g/kg,
+    // without it to no less than 1.2 g/kg (the level that still protects muscle).
+    if (mode === "cut" && !child && p.situation === "none") {
       const roomForProtein = (calories - fat * 9 - fiber * 2 - 130 * 4) / 4;
-      protein = Math.max(Math.min(protein, roomForProtein), 2.0 * ref);
+      const floor = (p.strength ? 2.0 : 1.2) * ref;
+      protein = Math.max(Math.min(protein, roomForProtein), Math.min(floor, protein));
     }
     const carbs = Math.max(0, (calories - protein * 4 - fat * 9 - fiber * 2) / 4);
     return { fat, fiber, protein, carbs };
   };
 
-  // Automatic calories on a cut: if protein, fat and fiber leave under 130 g
-  // of carbs, use a gentler deficit (never above maintenance).
+  // Automatic calories on a cut: if carbs still don't reach 130 g, the
+  // deficit gets a little gentler — but stays at least 10 % of maintenance,
+  // so weight loss doesn't stall. Below that, the carbs minimum gives way.
   let auto = autoBase;
   if (auto && mode === "cut") {
     const maintenance = autoCalories(p, "maintain", age) ?? auto;
-    while (auto < maintenance && macros(auto).carbs < 130) auto += 50;
+    const ceiling = Math.floor((maintenance * 0.9) / 50) * 50;
+    while (auto + 50 <= ceiling && macros(auto).carbs < CARBS_FLAG) auto += 50;
   }
 
   const calories = p.auto_calories && auto ? auto : Math.round(p.calorie_target || auto || 0);
@@ -264,7 +270,8 @@ export function planFor(p: ProfileInput, now = new Date()): Plan {
     mode,
     goalBlocked: blocked,
     age,
-    lowCarbs: calories > 0 && carbs < 130,
+    // Only when the person typed the calories themselves.
+    lowCarbs: !(p.auto_calories && auto) && calories > 0 && carbs < CARBS_FLAG,
     suggestStrength: mode === "cut" && !p.strength && !child,
   };
 }
