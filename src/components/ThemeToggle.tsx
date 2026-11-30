@@ -28,7 +28,6 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     }
 
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-      m.removeAttribute("media");
       m.setAttribute("content", newTheme === "dark" ? "#0a0a0a" : "#ffffff");
     });
 

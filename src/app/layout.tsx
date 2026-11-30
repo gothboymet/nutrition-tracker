@@ -34,10 +34,7 @@ export const viewport: Viewport = {
   // Lets iPhones report the notch / home-indicator sizes (safe-area insets),
   // so the bottom tab bar can sit above the home indicator.
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  // theme-color is a single tag in <head> below, set from the app's theme.
 };
 
 export default async function RootLayout({
@@ -55,6 +52,7 @@ export default async function RootLayout({
     <html lang={lang} suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="theme-color" content="#0a0a0a" />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -68,14 +66,8 @@ export default async function RootLayout({
                     document.documentElement.setAttribute("data-theme", "dark");
                   }
                   // Browser/status bar colour follows the app's theme, not the phone's.
-                  var setBar = function () {
-                    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-                      m.removeAttribute("media");
-                      m.setAttribute("content", dark ? "#0a0a0a" : "#ffffff");
-                    });
-                  };
-                  setBar();
-                  document.addEventListener("DOMContentLoaded", setBar);
+                  var bar = document.querySelector('meta[name="theme-color"]');
+                  if (bar) bar.setAttribute("content", dark ? "#0a0a0a" : "#ffffff");
                 } catch (e) {}
               })();
             `,
