@@ -46,7 +46,7 @@ export default function TermsGate() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="terms-gate-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
     >
       <div className="w-full max-w-md rounded-xl border border-zinc-200 dark:border-zinc-800 bg-background text-foreground p-6 space-y-4 shadow-xl">
         <h2 id="terms-gate-title" className="text-lg font-semibold tracking-tight">

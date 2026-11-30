@@ -31,6 +31,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Lets iPhones report the notch / home-indicator sizes (safe-area insets),
+  // so the bottom tab bar can sit above the home indicator.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
@@ -64,6 +67,15 @@ export default async function RootLayout({
                   if (dark) {
                     document.documentElement.setAttribute("data-theme", "dark");
                   }
+                  // Browser/status bar colour follows the app's theme, not the phone's.
+                  var setBar = function () {
+                    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+                      m.removeAttribute("media");
+                      m.setAttribute("content", dark ? "#0a0a0a" : "#ffffff");
+                    });
+                  };
+                  setBar();
+                  document.addEventListener("DOMContentLoaded", setBar);
                 } catch (e) {}
               })();
             `,

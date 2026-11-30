@@ -44,7 +44,10 @@ export default function Header() {
 
   return (
     <>
-      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-background">
+      <header
+        className="border-b border-zinc-200 dark:border-zinc-800 bg-background"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
           <Link href="/day" className="text-sm font-semibold tracking-tight whitespace-nowrap">
             Nutrition Tracker
@@ -77,7 +80,7 @@ export default function Header() {
       </header>
 
       <nav
-        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur border-t border-zinc-200 dark:border-zinc-800"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t border-zinc-200 dark:border-zinc-800"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-5">
