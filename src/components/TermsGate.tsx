@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n/client";
 
 // Bump when the terms change in a way users must accept again.
-export const TERMS_VERSION = "2026-11-30";
+export const TERMS_VERSION = "2026-12-01";
 
 // Shown once to every signed-in user (email or Google) until they accept the
 // terms. The acceptance and its date are kept in the user's own account data.
