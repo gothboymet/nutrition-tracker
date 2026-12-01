@@ -1,5 +1,7 @@
 import Header from "@/components/ui/Header";
 import TermsGate from "@/components/TermsGate";
+import NotificationsProvider from "@/components/notifications/NotificationsProvider";
+import { InstallBanner, InstallSheet } from "@/components/notifications/InstallHelp";
 
 export default function AppLayout({
   children,
@@ -7,7 +9,7 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <NotificationsProvider>
       {/* iPhone: solid strip behind the status bar so content scrolls under it cleanly. */}
       <div
         aria-hidden
@@ -16,8 +18,12 @@ export default function AppLayout({
       />
       <Header />
       <TermsGate />
+      <InstallSheet />
       {/* Room for the bottom tab bar on phones. */}
-      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
-    </>
+      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
+        <InstallBanner />
+        {children}
+      </div>
+    </NotificationsProvider>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Pencil, Plus, Ruler, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { addDays, localDateString } from "@/lib/date";
+import { localDateString } from "@/lib/date";
 import { targetsForProfile, leanMass, navyBodyFat, Sex } from "@/lib/calculations";
 import { useI18n } from "@/lib/i18n/client";
 import MeasurementChart from "@/components/profile/MeasurementChart";
@@ -22,8 +22,6 @@ type Entry = {
   values: Record<string, number>; // field id -> cm
 };
 
-const MONTH_DAYS = 30;
-const DUE_AFTER_DAYS = 28;
 
 const inputClass =
   "w-full bg-background border border-zinc-300 dark:border-zinc-700 rounded-lg px-2.5 py-1.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20";
@@ -161,8 +159,6 @@ export default function Measurements({
 
   const latest = entries[0];
   const today = localDateString();
-  const daysSince = latest ? daysBetween(latest.date, today) : null;
-  const due = daysSince === null || daysSince >= DUE_AFTER_DAYS;
 
   const previousOf = (date: string, excludeId?: string | null) =>
     entries.find((e) => e.id !== excludeId && e.date < date) ??
@@ -273,6 +269,7 @@ export default function Measurements({
       if (weight !== null && isLatest) await syncProfileWeight(weight);
 
       await load(userId);
+      window.dispatchEvent(new Event("nt:measurements-changed"));
       setFormOpen(false);
       setEditingId(null);
       setOpenEntry(sessionId);
@@ -297,6 +294,7 @@ export default function Measurements({
       return;
     }
     if (userId) await load(userId);
+    window.dispatchEvent(new Event("nt:measurements-changed"));
     setFormOpen(false);
     setEditingId(null);
   };
@@ -359,11 +357,10 @@ export default function Measurements({
   if (loading) return null;
 
   const shown = showAll ? entries : entries.slice(0, 3);
-  const nextDate = latest ? addDays(latest.date, MONTH_DAYS) : null;
   const prevForForm = previousOf(formDate, editingId);
 
   return (
-    <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 bg-white dark:bg-neutral-950 space-y-4">
+    <div id="measurements" className="scroll-mt-20 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 bg-white dark:bg-neutral-950 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
@@ -382,29 +379,15 @@ export default function Measurements({
         )}
       </div>
 
-      {/* Status */}
-      <div
-        className={`rounded-lg px-3 py-2.5 text-sm ${
-          due
-            ? "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-            : "bg-zinc-50 text-zinc-600 dark:bg-neutral-900/50 dark:text-zinc-300"
-        }`}
-      >
-        {!latest
-          ? t("meas.none")
-          : due
-          ? t("meas.due", { date: fmtDate(latest.date) })
-          : t("meas.next", { date: fmtDate(latest.date), next: fmtDate(nextDate as string) })}
+      {/* Status — reminders now come through the notification bell. */}
+      <div className="rounded-lg px-3 py-2.5 text-sm bg-zinc-50 text-zinc-600 dark:bg-neutral-900/50 dark:text-zinc-300">
+        {latest ? t("meas.last", { date: fmtDate(latest.date) }) : t("meas.none")}
       </div>
 
       {!formOpen && !listOpen && (
         <button
           onClick={openNew}
-          className={`w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm transition ${
-            due
-              ? "bg-foreground text-background hover:opacity-90 font-medium"
-              : "border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-neutral-900"
-          }`}
+          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm transition border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-neutral-900"
         >
           <Plus size={16} strokeWidth={1.75} />
           {t("meas.new")}

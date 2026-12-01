@@ -14,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n/client";
 import LanguageMenu from "@/components/LanguageMenu";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { TKey } from "@/lib/i18n/dictionaries";
 
 const NAV: { href: string; label: TKey; icon: typeof Apple }[] = [
@@ -70,6 +71,7 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <NotificationBell />
             <LanguageMenu />
             <ThemeToggle />
             <button onClick={logout} aria-label={t("nav.logout")} title={t("nav.logout")} className={iconButton}>
