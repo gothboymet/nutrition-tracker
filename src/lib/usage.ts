@@ -20,7 +20,10 @@ export const EMPTY_USAGE: Usage = { byMeal: {}, byProduct: {} };
 
 const HISTORY_DAYS = 30;
 
-const mealKey = (name: string) => name.trim().toLowerCase();
+// Standard meals are matched by type ("kind:breakfast"), so history is shared
+// whatever language the meal was created in; custom meals by their name.
+const mealKey = (nameOrKind: string) =>
+  nameOrKind.startsWith("kind:") ? nameOrKind : nameOrKind.trim().toLowerCase();
 
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -51,14 +54,18 @@ export async function loadUsage(
 
   const { data: meals } = await supabase
     .from("meals")
-    .select("id, name, day_id")
+    .select("id, name, kind, day_id")
     .in("day_id", days.map((d) => d.id));
 
   if (!meals || meals.length === 0) return EMPTY_USAGE;
 
   const mealInfo: Record<string, { key: string; date: string }> = {};
   meals.forEach(
-    (m) => (mealInfo[m.id] = { key: mealKey(m.name), date: dateByDay[m.day_id] })
+    (m) =>
+      (mealInfo[m.id] = {
+        key: mealKey(m.kind ? `kind:${m.kind}` : m.name),
+        date: dateByDay[m.day_id],
+      })
   );
 
   const { data: items } = await supabase
@@ -114,6 +121,7 @@ export async function loadUsage(
 
 export function quickAddsFor(
   usage: Usage,
+  /** "kind:breakfast" for standard meals, otherwise the meal's name. */
   mealName: string,
   excludeProductIds: string[],
   availableProductIds: Set<string>,

@@ -15,9 +15,13 @@ import { EMPTY_USAGE, loadUsage, quickAddsFor, Usage } from "@/lib/usage";
 import { useI18n } from "@/lib/i18n/client";
 import { ChevronLeft, ChevronRight} from "lucide-react";
 
+type MealKind = "breakfast" | "lunch" | "dinner" | "snack";
+
 type Meal = {
   id: string;
   name: string;
+  /** Set for the four standard meals: their name is shown in the app language. */
+  kind?: MealKind | null;
   order_index: number;
 };
 
@@ -165,12 +169,9 @@ const loadDay = async () => {
     .order("order_index", { ascending: true });
 
   if (!mealsData || mealsData.length === 0) {
-    const defaultMeals = [
-      { name: t("day.meal.breakfast"), order_index: 0 },
-      { name: t("day.meal.lunch"), order_index: 1 },
-      { name: t("day.meal.dinner"), order_index: 2 },
-      { name: t("day.meal.snack"), order_index: 3 },
-    ];
+    const defaultMeals = (["breakfast", "lunch", "dinner", "snack"] as const).map(
+      (kind, order_index) => ({ name: t(`day.meal.${kind}`), kind, order_index })
+    );
 
     const { data: insertedMeals, error: mealsError } = await supabase
       .from("meals")
@@ -529,6 +530,7 @@ useEffect(() => {
       yesterdayMeals.map((m, i) => ({
         day_id: day.id,
         name: m.name,
+        kind: m.kind ?? null,
         order_index: i,
       }))
     )
@@ -786,7 +788,7 @@ useEffect(() => {
             gramsMap={gramsMap}
             setGramsMap={setGramsMap}
             key={meal.id}
-            meal={meal}
+            meal={meal.kind ? { ...meal, name: t(`day.meal.${meal.kind}`) } : meal}
             index={index}
             mealsLength={meals.length}
             items={items}
@@ -808,7 +810,7 @@ useEffect(() => {
             addItem={addItem}
             handleMoveMeal={handleMoveMeal}
             handleDeleteMeal={handleDeleteMeal}
-            quickAdds={quickAddsForMeal(meal.id, meal.name)}
+            quickAdds={quickAddsForMeal(meal.id, meal.kind ? `kind:${meal.kind}` : meal.name)}
             usualGrams={usualGrams}
             onScan={() => setScanMealId(meal.id)}
           />
