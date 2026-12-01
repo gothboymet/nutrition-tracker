@@ -635,6 +635,11 @@ export default function ProfilePage() {
           height={heightNum > 0 ? heightNum : null}
           sex={sex}
         />
+
+        <div className="flex justify-center gap-4 pt-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <Link href="/terms" className="hover:text-foreground transition">{t("auth.terms")}</Link>
+          <Link href="/privacy" className="hover:text-foreground transition">{t("auth.privacy")}</Link>
+        </div>
       </div>
     </div>
   );
