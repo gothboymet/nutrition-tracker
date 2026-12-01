@@ -13,6 +13,7 @@ const SECTIONS: [TKey, TKey][] = [
   ["terms.medicalH", "terms.medical"],
   ["terms.doctorH", "terms.doctor"],
   ["terms.dataH", "terms.data"],
+  ["terms.storageH", "terms.storage"],
   ["terms.riskH", "terms.risk"],
   ["terms.ageH", "terms.age"],
   ["terms.changesH", "terms.changes"],
