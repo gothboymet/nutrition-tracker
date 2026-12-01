@@ -51,7 +51,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-background shadow-lg overflow-hidden">
+        <div style={{ top: "calc(env(safe-area-inset-top) + 3.75rem)" }} className="fixed inset-x-3 z-50 max-h-[70vh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full! sm:mt-2 sm:w-80 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-background shadow-lg">
           <div className="px-4 py-2.5 text-sm font-medium border-b border-zinc-200 dark:border-zinc-800">
             {t("notif.title")}
           </div>
